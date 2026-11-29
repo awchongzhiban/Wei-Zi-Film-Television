@@ -106,7 +106,6 @@ const whiteList = ["/login", "/404", "/500"];
 const { VITE_HIDE_HOME } = import.meta.env;
 
 router.beforeEach((to: ToRouteType, _from, next) => {
-
   if (to.meta?.keepAlive) {
     handleAliveRoute(to, "add");
     // 页面整体刷新和点击标签页刷新
@@ -115,7 +114,7 @@ router.beforeEach((to: ToRouteType, _from, next) => {
     }
   }
 
-  const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+  const userInfo = storageLocal().getItem<DataInfo>(userKey);
   NProgress.start();
   const externalLink = isUrl(to?.name as string);
 
@@ -206,7 +205,6 @@ router.beforeEach((to: ToRouteType, _from, next) => {
     }
   }
 });
-
 
 router.afterEach(() => {
   NProgress.done();

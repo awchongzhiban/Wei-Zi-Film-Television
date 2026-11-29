@@ -43,7 +43,8 @@
     "src/**/*.tsx",
     "src/**/*.vue",
     "types/*.d.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "../weizi_film_television_user_frontend/auto-imports.d.ts"
   ],
   "exclude": [
     "dist",

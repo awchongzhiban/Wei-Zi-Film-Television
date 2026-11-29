@@ -2,11 +2,13 @@ import Cookies from "js-cookie";
 import { storageLocal } from "@pureadmin/utils";
 import { useAdminStoreHook } from "@/store/modules/admin";
 
-export interface DataInfo<T> {
-  /** 头像 */
-  avatar: string,
+export interface DataInfo {
+  /** 用户名 */
+  username: string;
   /** 昵称 */
   nickname: string;
+  /** 头像 */
+  avatar: string;
   /** token */
   token: string;
 }
@@ -22,7 +24,7 @@ export const TokenKey = "authorized-token";
 export const multipleTabsKey = "multiple-tabs";
 
 /** 获取`token` */
-export function getToken(): DataInfo<number> {
+export function getToken(): DataInfo {
   // 此处与`TokenKey`相同，此写法解决初始化时`Cookies`中不存在`TokenKey`报错
   return Cookies.get(TokenKey)
     ? JSON.parse(Cookies.get(TokenKey))
@@ -32,17 +34,12 @@ export function getToken(): DataInfo<number> {
 /**
  * @description 设置`token`以及一些必要信息
  */
-export function setToken(data: DataInfo<string>) {
+export function setToken(data: DataInfo) {
   const token = data.token; // 只关注token
   const cookieString = JSON.stringify({ token: token });
 
-  // 设置cookie，不包含过期时间，创建会话cookie
   Cookies.set(TokenKey, cookieString);
-
-  Cookies.set(
-    multipleTabsKey,
-    "true"
-  );
+  Cookies.set(multipleTabsKey, "true");
 
   function setUserKey(nickname: string, avatar: string) {
     useAdminStoreHook().SET_NICKNAME(nickname);
@@ -53,18 +50,16 @@ export function setToken(data: DataInfo<string>) {
     });
   }
 
-  if (data.nickname && data.avatar) {
-    const { nickname, avatar } = data;
+  if (data.nickname !== undefined) {
+    const nickname = data.nickname ?? "";
+    const avatar = data.avatar ?? "";
     setUserKey(nickname, avatar);
   } else {
-    const nickname =
-      storageLocal().getItem<DataInfo<string>>(userKey)?.nickname ?? "";
-    const avatar =
-      storageLocal().getItem<DataInfo<string>>(userKey)?.avatar ?? "";
+    const nickname = storageLocal().getItem<DataInfo>(userKey)?.nickname ?? "";
+    const avatar = storageLocal().getItem<DataInfo>(userKey)?.avatar ?? "";
     setUserKey(nickname, avatar);
   }
 }
-
 
 /** 删除`token`以及key值为`user-info`的localStorage信息 */
 export function removeToken() {

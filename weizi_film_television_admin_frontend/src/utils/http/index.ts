@@ -29,6 +29,31 @@ const defaultConfig: AxiosRequestConfig = {
   }
 };
 
+function decodeMojibakeMessage(msg: unknown): string {
+  if (typeof msg !== "string" || !msg) return "";
+  // Typical mojibake sample: è¯·é‡æ–°ç™»å½•ï¼
+  if (!/[ÃÂ]|[èéæï]/.test(msg)) return msg;
+  try {
+    const bytes = Uint8Array.from(
+      msg.split("").map(ch => ch.charCodeAt(0) & 0xff)
+    );
+    const decoded = new TextDecoder("utf-8").decode(bytes);
+    return decoded || msg;
+  } catch {
+    return msg;
+  }
+}
+
+function normalizeResponseMessage(data: any) {
+  if (!data || typeof data !== "object") return;
+  if (typeof data.msg === "string") {
+    data.msg = decodeMojibakeMessage(data.msg);
+  }
+  if (typeof data.message === "string") {
+    data.message = decodeMojibakeMessage(data.message);
+  }
+}
+
 class PureHttp {
   constructor() {
     this.httpInterceptorsRequest();
@@ -60,6 +85,14 @@ class PureHttp {
       async (config: PureHttpRequestConfig): Promise<any> => {
         // 开启进度条动画
         NProgress.start();
+
+        // FormData 不能带 application/json，否则后端会认为不是 multipart 请求
+        if (config.data instanceof FormData) {
+          if (config.headers) {
+            delete config.headers["Content-Type"];
+          }
+        }
+
         // 优先判断post/get等方法是否传入回调，否则执行初始化设置等回调
         if (typeof config.beforeRequestCallback === "function") {
           config.beforeRequestCallback(config);
@@ -93,11 +126,19 @@ class PureHttp {
         const $config = response.config;
         // 关闭进度条动画
         NProgress.done();
+
+        normalizeResponseMessage(response.data);
+
         // 检查后端返回的 code 字段是否为 403
         if (response.data.code === 403) {
-          // 清除用户信息和 token
+          const reqUrl = $config?.url || "";
+          const msg = response.data.msg || "Unauthorized";
+          // 登录接口403属于账号或密码错误，不触发登出重定向
+          if (reqUrl.includes("/admin/auth/login") || reqUrl.includes("auth/login")) {
+            return Promise.reject(new Error("您输入的账号或密码错误"));
+          }
           useAdminStoreHook().logOut();
-          return Promise.reject(new Error('Unauthorized'));
+          return Promise.reject(new Error(msg));
         }
         // 优先判断post/get等方法是否传入回调，否则执行初始化设置等回调
         if (typeof $config.beforeResponseCallback === "function") {
@@ -115,6 +156,23 @@ class PureHttp {
         $error.isCancelRequest = Axios.isCancel($error);
         // 关闭进度条动画
         NProgress.done();
+
+        // HTTP 403 会走 error 分支，这里要统一处理登录失效
+        const status = $error?.response?.status;
+        if (status === 403) {
+          normalizeResponseMessage($error.response?.data);
+          const reqUrl = $error?.config?.url || "";
+          if (reqUrl.includes("/admin/auth/login") || reqUrl.includes("auth/login")) {
+            return Promise.reject(new Error("您输入的账号或密码错误"));
+          }
+          const msg =
+            $error?.response?.data?.msg ||
+            $error?.response?.data?.message ||
+            "请重新登录！";
+          useAdminStoreHook().logOut();
+          return Promise.reject(new Error(msg));
+        }
+
         // 所有的响应异常 区分来源为取消请求/非取消请求
         return Promise.reject($error);
       }

@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.MovieMapper">
+    <resultMap id="MovieDTOResultMap" type="com.weizi.common.domain.dto.MovieDTO">
+        <id column="movie_id" property="movieId"/>
+        <result property="movieName" column="movie_name"/>
+        <result property="fileType" column="file_type"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="isMerge" column="is_merge"/>
+        <result property="isPlayer" column="is_player"/>
+        <result property="isVip" column="is_vip"/>
+        <result property="status" column="status"/>
+        <result property="channelId" column="channel_id"/>
+        <result property="mainPoster" column="main_poster"/>
+        <result property="poster" column="poster"/>
+        <result property="movieMd5" column="movie_md5"/>
+        <result property="adminId" column="admin_id"/>
+        <result property="movieShardTotal" column="movie_shard_total"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="MovieParamResult" type="com.weizi.common.domain.dto.dataParam.MovieParam">
+        <id property="movieId" column="movie_id"/>
+        <result property="movieName" column="movie_name"/>
+        <result property="movieMd5" column="movie_md5"/>
+        <result property="status" column="status"/>
+        <result property="mainPoster" column="main_poster"/>
+        <result property="poster" column="poster"/>
+        <result property="ratingScore" column="rating_score"/>
+        <result property="ratingCount" column="rating_count"/>
+        <!-- 使用collection来处理多对多关系 -->
+        <result property="genreIdList" column="genre_ids" typeHandler="com.weizi.common.utils.IdsStringToListTypeHandler"/>
+    </resultMap>
+
+
+    <select id="countTotal" resultType="java.lang.Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            movie
+        <where>
+            <if test="movieName != null and movieName != ''">
+                movie_name like concat('%', #{movieName}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectMoviePage" resultMap="MovieDTOResultMap">
+        SELECT
+            movie_id,
+            movie_name,
+            file_type,
+            file_size,
+            is_merge,
+            is_player,
+            is_vip,
+            status,
+            channel_id,
+            main_poster,
+            poster,
+            movie_md5,
+            admin_id,
+            movie_shard_total,
+            create_time,
+            update_time
+        FROM
+        movie
+        <where>
+            <if test="movieName != null and movieName != ''">
+                movie_name like concat('%', #{movieName}, '%')
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{pageNum}, #{pageSize}
+    </select>
+
+    <!--
+      前台搜索：按影片名 / 演员名（含英文名）模糊匹配。
+
+      两个关键点：
+      1) 只返回"已可播放"的影片（is_player=1 或 is_merge=1）。
+         否则转码未完成的片也会被搜到，家人点进去播不了，体验很差。
+      2) 演员名通过 content_media -> content_actor -> actor 反查，
+         这样搜"汤姆·赫兰德"或"Tom Holland"都能找到他演的片。
+    -->
+    <sql id="Playable_And_Keyword_Filter">
+        FROM movie m
+        <where>
+            (m.is_player = 1 OR m.is_merge = 1)
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    m.movie_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR EXISTS (
+                        SELECT 1
+                        FROM content_media cm
+                        JOIN content_actor ca ON ca.content_id = cm.owner_id AND cm.owner_type = 'CONTENT'
+                        JOIN actor a ON a.actor_id = ca.actor_id
+                        WHERE cm.movie_md5 = m.movie_md5
+                          AND cm.status = 'ENABLED'
+                          AND (
+                              a.name LIKE CONCAT('%', #{keyword}, '%')
+                              OR a.name_en LIKE CONCAT('%', #{keyword}, '%')
+                          )
+                    )
+                )
+            </if>
+        </where>
+    </sql>
+
+    <select id="countSearch" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        <include refid="Playable_And_Keyword_Filter"/>
+    </select>
+
+    <select id="selectSearchPage" resultMap="MovieDTOResultMap">
+        SELECT
+            m.movie_id,
+            m.movie_name,
+            m.file_type,
+            m.file_size,
+            m.is_merge,
+            m.is_player,
+            m.is_vip,
+            m.status,
+            m.channel_id,
+            m.main_poster,
+            m.poster,
+            m.movie_md5,
+            m.admin_id,
+            m.movie_shard_total,
+            m.create_time,
+            m.update_time
+        <include refid="Playable_And_Keyword_Filter"/>
+        ORDER BY m.create_time DESC
+        LIMIT #{pageNum}, #{pageSize}
+    </select>
+
+    <update id="updateMergeChunksByMovieId">
+        UPDATE movie
+        SET
+            is_merge = true,
+            update_time = now()
+        WHERE
+            movie_id = #{movieId}
+    </update>
+
+    <update id="updateIsPlayerByMovieMd5">
+        UPDATE movie
+        SET
+            is_player = true,
+            update_time = now()
+        WHERE
+            movie_md5 = #{movieMd5}
+    </update>
+
+    <update id="updateMainPosterById">
+        UPDATE movie
+        SET
+            main_poster = #{mainPoster},
+            update_time = now()
+        WHERE
+            movie_id = #{movieId}
+    </update>
+
+    <update id="updatePosterById">
+        UPDATE movie
+        SET
+            poster = #{poster},
+            update_time = now()
+        WHERE
+            movie_id = #{movieId}
+    </update>
+
+    <update id="updateMovie">
+         UPDATE movie
+         SET
+             movie_name = #{movieName},
+             status = #{status},
+             channel_id = #{channelId},
+             update_time = now()
+         WHERE
+             movie_id = #{movieId}
+    </update>
+    <update id="updateMovieGroup">
+        UPDATE movie
+        SET
+            status = #{status},
+            channel_id = #{channelId},
+            update_time = now()
+        WHERE
+            movie_id IN
+            <foreach collection="movieIdList" item="movieId" separator="," open="(" close=")">
+                #{movieId}
+            </foreach>
+    </update>
+
+    <select id="selectByMovieMd5" resultMap="MovieDTOResultMap">
+        SELECT
+            movie_id,
+            movie_name,
+            file_type,
+            file_size,
+            is_merge,
+            is_player,
+            is_vip,
+            status,
+            channel_id,
+            poster,
+            movie_md5,
+            admin_id,
+            movie_shard_total,
+            create_time,
+            update_time
+        FROM
+            movie
+        WHERE
+            movie_md5 = #{movieMd5}
+    </select>
+
+    <select id="selectMovieParamById" resultMap="MovieParamResult">
+        SELECT
+            m.movie_id,
+            m.movie_name,
+            m.movie_md5,
+            m.status,
+            m.channel_id,
+            m.main_poster,
+            m.poster,
+            m.rating_score,
+            m.rating_count,
+            (
+                SELECT
+                    GROUP_CONCAT(g.genre_id)
+                FROM
+                    movie_to_genre mgm
+                        INNER JOIN genre g ON mgm.genre_id = g.genre_id
+                WHERE
+                    mgm.movie_id = m.movie_id
+            ) AS genre_ids
+        FROM
+            movie m
+        WHERE
+            m.movie_id = #{movieId}
+    </select>
+    <select id="countPlayableByGenreId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM movie m
+        WHERE m.is_player = 1
+          AND EXISTS (
+              SELECT 1 FROM movie_to_genre mg
+              WHERE mg.movie_id = m.movie_id AND mg.genre_id = #{genreId}
+          )
+    </select>
+
+    <!--
+      相似影片（详情页"相关推荐"）。
+
+      排序说明：共享类型越多的排越前（JOIN 后按匹配数降序），
+      这样"动作+科幻"的片会优先推荐同样"动作+科幻"的，而不是只沾一个类型的。
+      自身用 m.movie_id != #{movieId} 排除。
+    -->
+    <select id="selectSimilarMovies" resultType="com.weizi.common.domain.vo.list.MovieVO">
+        SELECT
+            m.movie_id,
+            m.movie_name,
+            m.main_poster,
+            m.movie_md5,
+            m.is_vip,
+            m.rating_score,
+            m.rating_count
+        FROM movie m
+        WHERE m.is_player = 1
+          AND m.movie_id != #{movieId}
+          AND (
+              EXISTS (
+                  SELECT 1
+                  FROM movie_to_genre mg1
+                  WHERE mg1.movie_id = m.movie_id
+                    AND mg1.genre_id IN (
+                        SELECT mg2.genre_id FROM movie_to_genre mg2 WHERE mg2.movie_id = #{movieId}
+                    )
+              )
+              OR (m.channel_id = #{channelId} AND #{channelId} IS NOT NULL)
+          )
+        ORDER BY (
+            SELECT COUNT(*)
+            FROM movie_to_genre mg3
+            WHERE mg3.movie_id = m.movie_id
+              AND mg3.genre_id IN (
+                  SELECT mg4.genre_id FROM movie_to_genre mg4 WHERE mg4.movie_id = #{movieId}
+              )
+        ) DESC, m.update_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!--
+      前台频道列表：支持按类型筛选与排序。
+
+      排序用 <choose> 白名单而非直接拼接入参——
+      如果写成 ORDER BY ${orderBy}，就是一个典型的 SQL 注入口子。
+      白名单保证只有这几种排序能被拼进 SQL。
+    -->
+    <sql id="Channel_Order_By">
+        <choose>
+            <when test="orderBy == 'rating'">
+                ORDER BY COALESCE(rating_score, 0) DESC, COALESCE(rating_count, 0) DESC, update_time DESC
+            </when>
+            <when test="orderBy == 'oldest'">
+                ORDER BY create_time ASC
+            </when>
+            <otherwise>
+                ORDER BY update_time DESC
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="getMovieChannelList" resultType="com.weizi.common.domain.vo.list.MovieVO">
+        SELECT
+            movie_id,
+            movie_name,
+            main_poster,
+            movie_md5,
+            is_vip,
+            rating_score,
+            rating_count
+        FROM
+            movie
+        WHERE
+            is_player = 1
+        <if test="channelId != null and channelId != ''">
+            AND channel_id = #{channelId}
+        </if>
+        <if test="genreId != null and genreId != ''">
+            AND EXISTS (
+                SELECT 1 FROM movie_to_genre mg
+                WHERE mg.movie_id = movie.movie_id AND mg.genre_id = #{genreId}
+            )
+        </if>
+        <include refid="Channel_Order_By"/>
+        LIMIT #{pageNum}, #{pageSize}
+    </select>
+
+    <select id="selectNeedTranscodeMovies" resultType="com.weizi.common.domain.po.MoviePO">
+        SELECT
+            movie_id,
+            movie_name,
+            file_type,
+            file_size,
+            is_merge,
+            is_player,
+            is_vip,
+            status,
+            main_poster,
+            poster,
+            movie_md5,
+            admin_id,
+            movie_shard_total,
+            create_time,
+            update_time
+        FROM movie
+        WHERE is_merge = 1
+          AND (is_player IS NULL OR is_player = 0)
+        ORDER BY update_time ASC
+    </select>
+
+    <select id="selectPlayableMovies" resultType="com.weizi.common.domain.po.MoviePO">
+        SELECT
+            movie_id,
+            movie_name,
+            file_type,
+            file_size,
+            is_merge,
+            is_player,
+            is_vip,
+            status,
+            main_poster,
+            poster,
+            movie_md5,
+            admin_id,
+            movie_shard_total,
+            create_time,
+            update_time
+        FROM movie
+        WHERE is_player = 1
+        ORDER BY update_time ASC
+    </select>
+
+    <update id="resetIsPlayerByMovieMd5">
+        UPDATE movie
+        SET is_player = 0
+        WHERE movie_md5 = #{movieMd5}
+    </update>
+</mapper>

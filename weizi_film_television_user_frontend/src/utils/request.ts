@@ -23,11 +23,33 @@ request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     if (token) {
         config.headers['Weizi-User-Authorization'] = token;
     }
+    // 携带 VIP 标识（用于后端试看/VIP 门控判断，与播放器 xhrSetup 保持一致）
+    try {
+        const persisted = typeof localStorage !== 'undefined' ? localStorage.getItem('weizi-user') : null;
+        if (persisted) {
+            const parsed = JSON.parse(persisted);
+            if (parsed?.userInfo?.isVip) {
+                config.headers['Weizi-User-Vip'] = 'true';
+            }
+        }
+    } catch (e) { /* 忽略 */ }
     return config; // 直接返回，无需类型断言
 }, (error: AxiosError) => {
     // 错误处理
     return Promise.reject(error);
 });
+
+/**
+ * 清理本地登录态。
+ * 不 import store，避免 request -> store -> request 的循环依赖；
+ * 直接清 localStorage，store 侧下次 restore() 时自然变为未登录。
+ */
+function clearLoginState() {
+    try {
+        localStorage.removeItem('weiziUserToken');
+        localStorage.removeItem('weizi-user');
+    } catch (e) { /* 忽略 */ }
+}
 
 // 配置响应拦截器
 request.interceptors.response.use((response: AxiosResponse<{ code: ResponseCode; msg?: ResponseMessage; data?: any }>) => {
@@ -39,7 +61,9 @@ request.interceptors.response.use((response: AxiosResponse<{ code: ResponseCode;
     }else if(code == 401) {
         ElMessage.error('没有操作权限！');
     }else if(code == 403) {
-        ElMessage.error('登录过期！');
+        // 登录过期：必须清理本地 token，否则界面仍显示登录态但所有请求都失败
+        clearLoginState();
+        ElMessage.error('登录已过期，请重新登录');
     }
     return Promise.reject(msg);
 },(error) => {

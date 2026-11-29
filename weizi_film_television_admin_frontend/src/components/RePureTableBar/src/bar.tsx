@@ -14,7 +14,7 @@ import ExpandIcon from "./svg/expand.svg?component";
 import RefreshIcon from "./svg/refresh.svg?component";
 import SettingIcon from "./svg/settings.svg?component";
 import CollapseIcon from "./svg/collapse.svg?component";
-import {transformI18n} from "@/plugins/i18n";
+import { transformI18n } from "@/plugins/i18n";
 
 const props = {
   /** 头部最左边的标题 */
@@ -162,19 +162,19 @@ export default defineComponent({
             style={getDropdownItemStyle.value("large")}
             onClick={() => (size.value = "large")}
           >
-            { transformI18n('buttons.hsloose') }
+            {transformI18n("buttons.hsloose")}
           </el-dropdown-item>
           <el-dropdown-item
             style={getDropdownItemStyle.value("default")}
             onClick={() => (size.value = "default")}
           >
-            { transformI18n('buttons.hsnormal') }
+            {transformI18n("buttons.hsnormal")}
           </el-dropdown-item>
           <el-dropdown-item
             style={getDropdownItemStyle.value("small")}
             onClick={() => (size.value = "small")}
           >
-            { transformI18n('buttons.hstight') }
+            {transformI18n("buttons.hstight")}
           </el-dropdown-item>
         </el-dropdown-menu>
       )
@@ -262,7 +262,9 @@ export default defineComponent({
                       transform: isExpandAll.value ? "none" : "rotate(-90deg)"
                     }}
                     v-tippy={rendTippyProps(
-                      isExpandAll.value ? transformI18n("buttons.hscollapseAll") : transformI18n("buttons.hsexpendAll")
+                      isExpandAll.value
+                        ? transformI18n("buttons.hscollapseAll")
+                        : transformI18n("buttons.hsexpendAll")
                     )}
                     onClick={() => onExpand()}
                   />
@@ -304,7 +306,7 @@ export default defineComponent({
                     onChange={value => handleCheckAllChange(value)}
                   />
                   <el-button type="primary" link onClick={() => onReset()}>
-                    { transformI18n("buttons.hsreset") }
+                    {transformI18n("buttons.hsreset")}
                   </el-button>
                 </div>
 
@@ -344,7 +346,7 @@ export default defineComponent({
                                   title={transformI18n(item)}
                                   class="inline-block w-[120px] truncate hover:text-text_color_primary"
                                 >
-                                  { transformI18n(item) }
+                                  {transformI18n(item)}
                                 </span>
                               </el-checkbox>
                             </div>

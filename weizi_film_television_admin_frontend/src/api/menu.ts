@@ -1,5 +1,5 @@
 import { http } from "@/utils/http";
-import {baseAdminUrlApi} from "@/api/utils";
+import { baseAdminUrlApi } from "@/api/utils";
 
 type Result = {
   code: boolean;
@@ -7,7 +7,7 @@ type Result = {
   msg?: string;
 };
 
-type MenuResultType = {
+/*type MenuResultType = {
   menuId: number;
   parentId: number | 0;
   menuName: string;
@@ -15,10 +15,10 @@ type MenuResultType = {
   path: string | null;
   componentPath: string | null;
   icon: string | null;
-  menuType: string | 'BUTTON';
+  menuType: string | "BUTTON";
   perms: string | null;
   children: MenuResultType[] | null; // 子菜单也是MenuResultType类型的数组
-};
+};*/
 
 /** 获取菜单管理列表 */
 export const getMenuList = (params?: object) => {
@@ -39,6 +39,8 @@ export const updateMenu = (data?: object) => {
 export const deleteMenu = (menuId?: number) => {
   let params = {
     menuId: menuId
-  }
-  return http.request<Result>("post", baseAdminUrlApi("menu/delete"), { params });
+  };
+  return http.request<Result>("post", baseAdminUrlApi("menu/delete"), {
+    params
+  });
 };

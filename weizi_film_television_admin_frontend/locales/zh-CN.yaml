@@ -90,6 +90,15 @@ login:
   passwordDifferentReg: 两次密码不一致!
   passwordUpdateReg: 修改密码成功
 module:
+  mediaOps:
+    play: 播放
+    editUpload: 编辑/上传
+    submitReview: 提交审核
+    doubanFetch: 豆瓣抓取
+    comparePreview: 前后对比
+    compareApply: 应用填充
+    episodeManage: 剧集管理
+    delete: 删除
   menuManagement:
     menuName: 菜单名称
     menuType: 菜单类型
@@ -106,11 +115,32 @@ module:
     dialogEditTitle: 编辑菜单
     menuNamePlaceholder: 请输入菜单名称
     permsPlaceholder: 请输入权限标识
+    previousMenuPlaceholder: 请输入上级菜单
+    pathPlaceholder: 请输入路由路径
+    componentPathPlaceholder: 请输入组件路径
     saveSuccessMessage: 您已经 {addOrEdit} 了菜单名称为 {menuName} 的这条数据
-    deleteConfirm: 是否确认删除菜单名称为 {menuName} 的这条数据{additionalInfo}
-    deleteConfirmAdditionalInfo: 。注意下级菜单也会一并删除，请谨慎操作
+    deleteConfirm: 是否确认删除菜单名称为 {menuName} 的这条数据？ {additionalInfo}
+    deleteConfirmAdditionalInfo: 注意下级菜单也会一并删除，请谨慎操作
+    deleteSuccessMessage: 您已经删除了菜单名称为 {menuName} 的这条数据
     enableTips: 显示在菜单或可用
     disableTips: 隐藏在菜单或禁用
+  roleManagement:
+    roleName: 角色名称
+    roleLabel: 角色标识
+    status: 角色状态
+    sort: 排序
+    remark: 备注
+    menu: 菜单
+    createTime: 创建时间
+    dialogAddTitle: 新增角色
+    dialogEditTitle: 编辑角色
+    previousRolePlaceholder: 请输入上级角色
+    roleNamePlaceholder: 请输入角色名称
+    roleLabelPlaceholder: 请输入角色标识
+    remarkPlaceholder: 请输入备注
+    saveSuccessMessage: 您已经 {addOrEdit} 了角色名称为 {roleName} 的这条数据
+    deleteConfirm: 是否确认删除角色名称为 {roleName} 的这条数据？
+    deleteSuccessMessage: 您已经删除了角色名称为 {roleName} 的这条数据
 type:
   menu:
     directory: 目录

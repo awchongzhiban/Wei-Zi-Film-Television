@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.UserFavoriteMapper">
+
+    <delete id="deleteByUserAndMovie">
+        DELETE FROM user_favorite
+        WHERE user_id = #{userId}
+          AND movie_md5 = #{movieMd5}
+    </delete>
+</mapper>

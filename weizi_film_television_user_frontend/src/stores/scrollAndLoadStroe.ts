@@ -5,8 +5,8 @@ export const useScrollAndLoadStore = defineStore('scrollAndLoad', {
         isHasCustomMethod: false,
         isFinish: false,
         isLoading: false,
-        params: {},
-        resultData: [],
+        params: {} as any,
+        resultData: [] as any[],
         customMethod: null as ((...args: any[]) => any) | null, // 存储函数引用
     }),
     actions: {

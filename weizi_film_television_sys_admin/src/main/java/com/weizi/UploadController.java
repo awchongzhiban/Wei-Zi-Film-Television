@@ -1,10 +1,5 @@
 package com.weizi;
 
-/**
- * @author AWei
- * @create 2023-05-09 10:33
- */
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,10 +11,11 @@ import com.weizi.common.domain.dto.MovieDTO;
 import com.weizi.common.domain.dto.dataParam.FileInfoParam;
 import com.weizi.common.domain.po.MovieChunkPO;
 import com.weizi.common.domain.po.MoviePO;
+import com.weizi.common.domain.enums.MediaFileTypeEnum;
 import com.weizi.common.response.WeiZiResult;
 import com.weizi.common.service.MovieChunkService;
 import com.weizi.common.service.MovieService;
-import com.weizi.common.taskProcessors.SequentialFileProcessor;
+import com.weizi.common.taskProcessors.TranscodeTaskManager;
 import com.weizi.common.utils.fileOperationUtils.FileOperationUtils;
 import com.weizi.common.utils.redis.RedisCacheUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -39,17 +35,23 @@ public class UploadController {
     private final MovieService movieService;
     private final MovieChunkService movieChunkService;
     private final FileOperationUtils fileOperationUtils;
-    private final SequentialFileProcessor sequentialFileProcessor;
+    private final TranscodeTaskManager transcodeTaskManager;
 
     @Value("${app.allowed-file-types}")
     private List<String> allowedFileTypes;
 
-    public UploadController(RedisCacheUtil redisCacheUtil, MovieService movieService, MovieChunkService movieChunkService, FileOperationUtils fileOperationUtils, SequentialFileProcessor sequentialFileProcessor) {
+    public UploadController(
+            RedisCacheUtil redisCacheUtil,
+            MovieService movieService,
+            MovieChunkService movieChunkService,
+            FileOperationUtils fileOperationUtils,
+            TranscodeTaskManager transcodeTaskManager
+    ) {
         this.redisCacheUtil = redisCacheUtil;
         this.movieService = movieService;
         this.movieChunkService = movieChunkService;
         this.fileOperationUtils = fileOperationUtils;
-        this.sequentialFileProcessor = sequentialFileProcessor;
+        this.transcodeTaskManager = transcodeTaskManager;
     }
 
     /**
@@ -62,6 +64,9 @@ public class UploadController {
     public WeiZiResult verifyFileNameAndTypeAndGetFileId(@Valid @RequestBody FileInfoParam fileInfoParam) {
         if (!allowedFileTypes.contains(fileInfoParam.getFileType()))
             return WeiZiResult.error("文件类型错误，请重新上传！");
+        MediaFileTypeEnum uploadFileType = MediaFileTypeEnum.from(fileInfoParam.getFileType());
+        String audioTrackKeyword = fileInfoParam.getAudioTrackKeyword();
+        Long subtitleLanguageId = fileInfoParam.getSubtitleLanguageId();
         // 初始化变量
         boolean isExist = false;
         boolean isUpload = true;
@@ -75,6 +80,14 @@ public class UploadController {
             isExist = true;
             isUpload = !movieDTO.getIsMerge();
             movieId = movieDTO.getMovieId();
+
+            MediaFileTypeEnum mediaFileType = MediaFileTypeEnum.from(movieDTO.getFileType());
+            if (mediaFileType.isVideo() && movieDTO.getIsMerge() && !fileOperationUtils.isM3u8Ready(movieDTO.getMovieMd5())) {
+                String objectName = movieDTO.getMovieMd5() + "." + movieDTO.getFileType();
+                transcodeTaskManager.enqueue(movieDTO.getMovieMd5(), objectName, movieDTO.getAdminId(), 0);
+                log.warn("检测到历史视频缺失m3u8，已自动重新入队转码: movieMd5={}, objectName={}", movieDTO.getMovieMd5(), objectName);
+            }
+
             MovieChunkPO movieChunkPO = movieChunkService.selectByMovieId(movieId);
             if (movieChunkPO != null) {
                 movieIndex = movieChunkPO.getMovieShardIndex() + 1;
@@ -84,6 +97,22 @@ public class UploadController {
             movieId = movieService.saveMovie(fileInfoParam);
             if (movieId == null) {
                 return WeiZiResult.error("数据异常，请重新上传！");
+            }
+        }
+
+        if (uploadFileType.isVideo()) {
+            if (audioTrackKeyword != null && !audioTrackKeyword.isBlank()) {
+                redisCacheUtil.setCacheMapValue("movieAudioKeyword", fileInfoParam.getMovieMd5(), audioTrackKeyword.trim());
+            } else {
+                redisCacheUtil.delCacheMapValue("movieAudioKeyword", fileInfoParam.getMovieMd5());
+            }
+        } else if (uploadFileType == MediaFileTypeEnum.SRT
+                || uploadFileType == MediaFileTypeEnum.ASS
+                || uploadFileType == MediaFileTypeEnum.VTT) {
+            if (subtitleLanguageId != null && subtitleLanguageId > 0) {
+                redisCacheUtil.setCacheMapValue("movieSubtitleLanguageId", fileInfoParam.getMovieMd5(), String.valueOf(subtitleLanguageId));
+            } else {
+                redisCacheUtil.delCacheMapValue("movieSubtitleLanguageId", fileInfoParam.getMovieMd5());
             }
         }
 
@@ -158,8 +187,15 @@ public class UploadController {
                     // 删除分片文件
                     fileOperationUtils.removeSliceFiles(movieMd5, movieShardTotal);
                     redisCacheUtil.delCacheMapValue("movieNoMerge", movieId.toString());
-                    // 把需要拆分的文件夹放入队列中多线程进行拆分
-                    sequentialFileProcessor.processFilesSequentially(movieMd5, objectName, 0);
+                    // 改为异步队列转码，避免阻塞当前上传请求
+                    MediaFileTypeEnum fileType = MediaFileTypeEnum.from(moviePO.getFileType());
+                    if (fileType.isVideo()) {
+                        transcodeTaskManager.enqueue(movieMd5, objectName, moviePO.getAdminId(), 0);
+                    } else {
+                        // 字幕等非视频文件不需要FFmpeg切片，直接标记为可用
+                        movieService.updateIsPlayerByMovieMd5(movieMd5);
+                        log.info("非视频文件跳过转码，直接标记可用: movieMd5={}, fileType={}", movieMd5, moviePO.getFileType());
+                    }
                     return WeiZiResult.success();
                 }
                 log.error("Failed update movie {}",moviePO);
@@ -187,4 +223,3 @@ public class UploadController {
         return WeiZiResult.error("删除失败");
     }
 }
-

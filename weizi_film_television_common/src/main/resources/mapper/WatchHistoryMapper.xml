@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.WatchHistoryMapper">
+
+    <select id="selectByUserAndMovie" resultType="com.weizi.common.domain.po.WatchHistoryPO">
+        SELECT
+            history_id,
+            user_id,
+            movie_md5,
+            content_id,
+            episode_id,
+            progress_seconds,
+            duration_seconds,
+            last_watch_time,
+            create_time
+        FROM watch_history
+        WHERE user_id = #{userId}
+          AND movie_md5 = #{movieMd5}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByUserAndMovie">
+        DELETE FROM watch_history
+        WHERE user_id = #{userId}
+          AND movie_md5 = #{movieMd5}
+    </delete>
+
+    <delete id="deleteByUser">
+        DELETE FROM watch_history
+        WHERE user_id = #{userId}
+    </delete>
+</mapper>

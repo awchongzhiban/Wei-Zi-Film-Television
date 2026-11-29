@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.UserRatingMapper">
+
+    <select id="selectMyRating" resultType="com.weizi.common.domain.po.UserRatingPO">
+        SELECT
+            rating_id,
+            movie_md5,
+            content_id,
+            episode_id,
+            mid_hash,
+            user_id,
+            score,
+            create_time,
+            update_time
+        FROM user_rating
+        WHERE mid_hash = #{midHash}
+          AND movie_md5 = #{movieMd5}
+        LIMIT 1
+    </select>
+</mapper>

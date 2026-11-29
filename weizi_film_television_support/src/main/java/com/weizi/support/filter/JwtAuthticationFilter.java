@@ -1,6 +1,7 @@
 package com.weizi.support.filter;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.weizi.common.constants.LogTagConstants;
 import com.weizi.common.domain.vo.LoginAdminVO;
 import com.weizi.common.utils.JwtUtils;
 import jakarta.servlet.FilterChain;
@@ -38,10 +39,15 @@ public class JwtAuthticationFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        // 获取登录用户
-        LoginAdminVO loginAdminVO = (LoginAdminVO) jwtUtils.getLoginAdmin(request);
-        // 判断是否为null
-        if(ObjectUtil.isNotNull(loginAdminVO)) {
+        // 获取登录用户（异常时按未登录处理，避免播放器分片/并发请求被异常中断）
+        LoginAdminVO loginAdminVO = null;
+        try {
+            loginAdminVO = (LoginAdminVO) jwtUtils.getLoginAdmin(request);
+        } catch (Exception e) {
+            log.warn("{} JWT过滤器忽略异常 uri={}, err={}", LogTagConstants.AUTH, request.getRequestURI(), e.getMessage());
+        }
+         // 判断是否为null
+         if(ObjectUtil.isNotNull(loginAdminVO)) {
             // 检查用户是否具有调用当前接口的权限
             if (adminHasPermission(loginAdminVO, request)) {
                 // 鉴权，跳转的时候需要访问 /index 页面
@@ -56,6 +62,22 @@ public class JwtAuthticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request,response);
     }
 
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri.equals("/health")
+                || uri.equals("/ready")
+                || uri.startsWith("/admin/auth/login")
+                || uri.startsWith("/admin/auth/logout")
+                || uri.startsWith("/admin/movie/get/")
+                || uri.startsWith("/admin/media-meta/subtitle/vtt/")
+                || uri.startsWith("/admin/media-meta/subtitle/file/")
+                || uri.startsWith("/admin/transcode/ws")
+                || uri.startsWith("/admin/notification/ws")
+                || uri.startsWith("/api/admin/notification/ws")
+                || uri.startsWith("/user/");
+    }
+
     // 检查用户是否具有调用当前接口的权限
     private boolean adminHasPermission(LoginAdminVO loginAdminVO, HttpServletRequest request) {
         // 获取用户拥有的权限信息
@@ -63,13 +85,16 @@ public class JwtAuthticationFilter extends OncePerRequestFilter {
 
         // 获取请求的接口路径
         String requestUri = request.getRequestURI();
-        log.info("requestUri===>{}",requestUri);
+        log.info("{} requestUri===>{}", LogTagConstants.AUTH, requestUri);
         if (requestUri.startsWith("/admin/admin/info")
                 || requestUri.startsWith("/admin/menu/self")
                 || requestUri.startsWith("/admin/admin/logout")
                 || loginAdminVO.getId().equals(SUPER_ADMIN_ROLE_ID)
                 || requestUri.startsWith("/admin/movie/get/m3u8/")
                 || requestUri.startsWith("/admin/movie/get/ts/")
+                || requestUri.startsWith("/admin/movie/get/movie/")
+                || requestUri.startsWith("/admin/media-meta/subtitle/vtt/")
+                || requestUri.startsWith("/admin/media-meta/subtitle/file/")
         ) return true;
         requestUri = convertPagePathToPermission(requestUri);
         // 遍历用户的权限信息，检查是否存在与请求路径匹配的权限
@@ -77,7 +102,7 @@ public class JwtAuthticationFilter extends OncePerRequestFilter {
             // 获取权限字符串
             String authorityString = authority.getAuthority();
             // 对比权限与请求路径是否匹配，这里简单地使用 startsWith 进行匹配，可以根据实际情况调整匹配逻辑
-            log.info("authorityString===>{}",authorityString);
+            log.info("{} authorityString===>{}", LogTagConstants.AUTH, authorityString);
             if (requestUri.startsWith(authorityString)) {
                 return true; // 用户具有调用当前接口的权限
             }
@@ -88,6 +113,8 @@ public class JwtAuthticationFilter extends OncePerRequestFilter {
     private static String convertPagePathToPermission(String pagePath) {
         // 去掉开头的斜杠
         String trimmedPath = pagePath.startsWith("/") ? pagePath.substring(1) : pagePath;
+        // 兼容历史权限命名：admin:media:meta:* 与路由 /admin/media-meta/*
+        trimmedPath = trimmedPath.replace("media-meta", "media:meta");
         // 替换斜杠为冒号
         return trimmedPath.replace("/", ":");
     }

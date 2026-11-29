@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.ContentMapper">
+
+    <select id="countContent" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM content
+        <where>
+            delete_flag = 0
+            <if test="contentType != null and contentType != ''">
+                AND content_type = #{contentType}
+            </if>
+            <if test="title != null and title != ''">
+                AND title LIKE concat('%', #{title}, '%')
+            </if>
+            <if test="publishStatus != null and publishStatus != ''">
+                AND publish_status = #{publishStatus}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectContentPage" resultType="com.weizi.common.domain.vo.list.ContentVO">
+        SELECT
+            content_id,
+            content_type,
+            title,
+            publish_status,
+            latest_review_status,
+            is_vip_only,
+            trial_seconds,
+            expected_episode_count,
+            completed,
+            remark,
+            creator_admin_id,
+            create_time,
+            update_time
+        FROM content
+        <where>
+            delete_flag = 0
+            <if test="contentType != null and contentType != ''">
+                AND content_type = #{contentType}
+            </if>
+            <if test="title != null and title != ''">
+                AND title LIKE concat('%', #{title}, '%')
+            </if>
+            <if test="publishStatus != null and publishStatus != ''">
+                AND publish_status = #{publishStatus}
+            </if>
+        </where>
+        ORDER BY update_time DESC
+        LIMIT #{pageNum}, #{pageSize}
+    </select>
+
+    <update id="updateContentReviewStatus">
+        UPDATE content
+        SET publish_status = #{publishStatus},
+            latest_review_status = #{latestReviewStatus},
+            update_time = now()
+        WHERE content_id = #{contentId}
+    </update>
+</mapper>

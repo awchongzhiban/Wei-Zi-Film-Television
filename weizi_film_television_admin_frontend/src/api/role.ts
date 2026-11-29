@@ -1,25 +1,44 @@
 import { http } from "@/utils/http";
-import {baseAdminUrlApi} from "@/api/utils";
+import { baseAdminUrlApi } from "@/api/utils";
 
-type Result = {
-  code: boolean;
-  data?: Array<any>;
+type Result<T = any> = {
+  code: number;
+  data?: T;
   msg?: string;
 };
 
-type RoleResultType = {
-  roleId: number;
-  roleLabel: string;
-  roleName: string;
-  sort: string;
-  status: boolean;
-  remark: string;
-  createTime: Date;
+type RolePageData = {
+  list: Array<any>;
+  total: number;
 };
 
 /** 获取角色管理列表 */
 export const getRoleList = (params?: object) => {
-  return http.request<Result>("get", baseAdminUrlApi("role/list"), { params });
+  return http.request<Result<RolePageData>>(
+    "get",
+    baseAdminUrlApi("role/list"),
+    {
+      params
+    }
+  );
+};
+
+/** 获取角色父级ID列表 */
+export const getRoleParentIdList = (params?: object) => {
+  return http.request<Result<number[]>>(
+    "get",
+    baseAdminUrlApi("role/getRoleParentIdList"),
+    { params }
+  );
+};
+
+/** 获取角色子列表 */
+export const getRoleChildrenList = (params?: object) => {
+  return http.request<Result<Array<any>>>(
+    "get",
+    baseAdminUrlApi("role/getRoleChildrenList"),
+    { params }
+  );
 };
 
 /** 新增角色 */
@@ -33,9 +52,11 @@ export const updateRole = (data?: object) => {
 };
 
 /** 删除角色 */
-export const deleteRole = (menuId?: number) => {
+export const deleteRole = (roleId?: number) => {
   let params = {
-    menuId: menuId
-  }
-  return http.request<Result>("post", baseAdminUrlApi("role/delete"), { params });
+    roleId: roleId
+  };
+  return http.request<Result>("get", baseAdminUrlApi("role/delete"), {
+    params
+  });
 };

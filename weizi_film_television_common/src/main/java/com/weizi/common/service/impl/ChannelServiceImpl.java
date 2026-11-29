@@ -10,11 +10,13 @@ import com.weizi.common.domain.vo.list.MovieVO;
 import com.weizi.common.mapper.ChannelMapper;
 import com.weizi.common.mapper.MovieMapper;
 import com.weizi.common.service.ChannelService;
+import com.weizi.common.utils.PageParamUtil;
 import com.weizi.common.utils.imageutils.ImageUtils;
 import com.weizi.common.utils.redis.RedisCacheUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ChannelServiceImpl extends ServiceImpl<ChannelMapper, ChannelPO> implements ChannelService {
@@ -57,14 +59,37 @@ public class ChannelServiceImpl extends ServiceImpl<ChannelMapper, ChannelPO> im
         return channelVOListCache;
     }
 
+    /**
+     * 允许的排序方式白名单。
+     * Mapper 里已用 {@code <choose>} 做了一层防护，这里再收一次：
+     * 纵深防御，避免将来有人在 XML 里误加 ${} 时直接被外部输入利用。
+     */
+    private static final Set<String> ALLOWED_ORDER_BY = Set.of("latest", "rating", "oldest");
+
+    private String normalizeOrderBy(String orderBy) {
+        if (orderBy == null || orderBy.isBlank()) {
+            return "latest";
+        }
+        String v = orderBy.trim();
+        return ALLOWED_ORDER_BY.contains(v) ? v : "latest";
+    }
+
     @Override
     public List<MovieVO> getMovieChannelList(ChannelParamDTO channelParamDTO) {
-        // 计算分页查询的偏移量
-        Long pageNum = (channelParamDTO.getPageNum() - 1) * channelParamDTO.getPageSize();
-        List<MovieVO> movieChannelList = movieMapper.getMovieChannelList(channelParamDTO.getChannelId(), pageNum, channelParamDTO.getPageSize());
+        // 计算分页查询的偏移量（归一 pageNum/pageSize，避免 pageNum=0 算出负数 LIMIT 导致 500）
+        Long pageNum = PageParamUtil.offset(channelParamDTO.getPageNum(), channelParamDTO.getPageSize());
+        Long pageSize = PageParamUtil.normalizePageSize(channelParamDTO.getPageSize());
+        List<MovieVO> movieChannelList = movieMapper.getMovieChannelList(
+                channelParamDTO.getChannelId(),
+                channelParamDTO.getGenreId(),
+                normalizeOrderBy(channelParamDTO.getOrderBy()),
+                pageNum,
+                pageSize);
         if (ObjectUtil.isEmpty(movieChannelList)) return null;
         movieChannelList.forEach(movieVO -> {
-            movieVO.setMainPoster(imageUtils.generatePresignedGetObjectUrl(minioConfig.getBucketNameMovieMainPoster(), movieVO.getMovieMd5().concat("/" + movieVO.getMainPoster())));
+            if (ObjectUtil.isNotEmpty(movieVO.getMainPoster())) {
+                movieVO.setMainPoster(imageUtils.buildObjectUrl(minioConfig.getBucketNameMovieMainPoster(), movieVO.getMovieMd5().concat("/" + movieVO.getMainPoster())));
+            }
         });
         return movieChannelList;
     }

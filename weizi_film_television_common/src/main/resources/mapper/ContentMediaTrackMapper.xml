@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.ContentMediaTrackMapper">
+
+    <select id="selectTrackList" resultType="com.weizi.common.domain.vo.list.ContentMediaTrackVO">
+        SELECT
+            t.track_id,
+            t.content_id,
+            t.episode_id,
+            t.movie_md5,
+            t.track_type,
+            t.source_type,
+            t.track_index,
+            t.language_id,
+            t.language_code,
+            l.language_name,
+            t.track_label,
+            t.original_name,
+            t.custom_name,
+            COALESCE(NULLIF(t.custom_name, ''), NULLIF(t.original_name, ''), NULLIF(t.track_label, ''), CONCAT(t.track_type, '-', IFNULL(t.track_index, 0))) AS display_name,
+            t.is_default,
+            t.sort,
+            t.file_name,
+            t.file_url,
+            t.status
+        FROM content_media_track t
+        LEFT JOIN media_language l ON l.language_id = t.language_id
+        <where>
+            <if test="contentId != null">
+                t.content_id = #{contentId}
+            </if>
+            <if test="episodeId != null">
+                AND t.episode_id = #{episodeId}
+            </if>
+            <if test="trackType != null and trackType != ''">
+                AND t.track_type = #{trackType}
+            </if>
+        </where>
+        ORDER BY t.track_type ASC, t.sort ASC, t.track_id ASC
+    </select>
+
+    <delete id="deleteByOwner">
+        DELETE FROM content_media_track
+        <where>
+            <if test="contentId != null">
+                content_id = #{contentId}
+            </if>
+            <if test="episodeId != null">
+                AND episode_id = #{episodeId}
+            </if>
+        </where>
+    </delete>
+
+    <select id="selectMovieMd5ByContentId" resultType="java.lang.String">
+        SELECT DISTINCT movie_md5
+        FROM content_media_track
+        WHERE content_id = #{contentId}
+          AND movie_md5 IS NOT NULL
+          AND movie_md5 != ''
+    </select>
+</mapper>

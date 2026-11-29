@@ -109,7 +109,7 @@ git clone https://gitee.com/yiming_chang/vue-pure-admin.git
 ### 安装依赖
 
 ```bash
-cd vue-pure-admin
+cd weizi_film_television_admin_frontend
 
 pnpm install
 ```

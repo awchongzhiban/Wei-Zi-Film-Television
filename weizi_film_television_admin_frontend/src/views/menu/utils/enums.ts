@@ -1,35 +1,33 @@
 import type { OptionsType } from "@/components/ReSegmented";
-import {transformI18n} from "@/plugins/i18n";
+import { transformI18n } from "@/plugins/i18n";
+import { computed, reactive } from "vue";
 
-const menuTypeOptions: Array<OptionsType> = [
+const menuTypeOptions = reactive([
   {
-    label: transformI18n("type.menu.directory"),
-    value: 0
+    value: 0,
+    label: computed(() => transformI18n("type.menu.directory"))
   },
   {
-    label: transformI18n("type.menu.menu"),
-    value: 1
+    value: 1,
+    label: computed(() => transformI18n("type.menu.menu"))
   },
   {
-    label: transformI18n("type.menu.button"),
-    value: 2
+    value: 2,
+    label: computed(() => transformI18n("type.menu.button"))
   }
-];
+]);
 
-const statusOptions: Array<OptionsType> = [
+const statusOptions = reactive([
   {
-    label: transformI18n("type.status.enable"),
-    tip: "显示在菜单或可使用",
-    value: false
+    value: false,
+    label: computed(() => transformI18n("type.status.enable")),
+    tip: computed(() => transformI18n("module.menuManagement.enableTips"))
   },
   {
-    label: transformI18n("type.status.disable"),
-    tip: "不显示在菜单或不可使用",
-    value: true
+    value: true,
+    label: computed(() => transformI18n("type.status.disable")),
+    tip: computed(() => transformI18n("module.menuManagement.disableTips"))
   }
-];
+]);
 
-export {
-  menuTypeOptions,
-  statusOptions
-};
+export { menuTypeOptions, statusOptions };

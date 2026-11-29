@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.ContentMediaMapper">
+
+    <sql id="Base_Column_List">
+        content_media_id, owner_type, owner_id, movie_md5, asset_role, sort_order, status, create_time, update_time
+    </sql>
+
+    <select id="selectMovieMd5ByOwner" resultType="java.lang.String">
+        SELECT movie_md5
+        FROM content_media
+        WHERE owner_type = #{ownerType}
+          AND owner_id = #{ownerId}
+          AND status = 'ENABLED'
+        ORDER BY sort_order ASC, content_media_id ASC
+    </select>
+
+    <select id="selectOwnerIdsByMovieMd5" resultType="java.lang.Long">
+        SELECT DISTINCT owner_id
+        FROM content_media
+        WHERE owner_type = #{ownerType}
+          AND movie_md5 = #{movieMd5}
+          AND status = 'ENABLED'
+    </select>
+
+    <delete id="deleteByOwner">
+        DELETE FROM content_media
+        WHERE owner_type = #{ownerType}
+          AND owner_id = #{ownerId}
+    </delete>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO content_media (owner_type, owner_id, movie_md5, asset_role, sort_order, status)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.ownerType}, #{item.ownerId}, #{item.movieMd5}, #{item.assetRole}, #{item.sortOrder}, #{item.status})
+        </foreach>
+    </insert>
+</mapper>

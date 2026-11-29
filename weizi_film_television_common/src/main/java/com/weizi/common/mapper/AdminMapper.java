@@ -35,4 +35,8 @@ public interface AdminMapper extends BaseMapper<AdminPO> {
     int deleteAdminToRoleIdList(@Param("adminId") Long adminId);
     // 角色ID和菜单ID列表插入中间表
     int insertAdminToRoleIdList(@Param("adminId") Long adminId, @Param("roleIdList") List<Long> roleIdList);
+
+    Long selectParentAdminId(@Param("adminId") Long adminId);
+
+    int countAdminPerm(@Param("adminId") Long adminId, @Param("perm") String perm);
 }

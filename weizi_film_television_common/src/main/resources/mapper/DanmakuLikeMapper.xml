@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.DanmakuLikeMapper">
+
+    <select id="existsLike" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM danmaku_like
+        WHERE danmaku_id = #{danmakuId}
+          AND mid_hash = #{midHash}
+        LIMIT 1
+    </select>
+
+</mapper>

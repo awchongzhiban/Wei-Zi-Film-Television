@@ -9,6 +9,7 @@ import EditPen from "@iconify-icons/ep/edit-pen";
 import Refresh from "@iconify-icons/ep/refresh";
 import Menu from "@iconify-icons/ep/menu";
 import AddFill from "@iconify-icons/ri/add-circle-line";
+import OperationType from "@/utils/enum";
 
 defineOptions({
   name: "Role"
@@ -42,18 +43,24 @@ const {
       :model="form"
       class="search-form bg-bg_color w-[99/100] pl-8 pt-[12px]"
     >
-      <el-form-item label="角色名称：" prop="roleName">
+      <el-form-item
+        :label="`${$t('module.roleManagement.roleName')}: `"
+        prop="roleName"
+      >
         <el-input
           v-model="form.roleName"
-          placeholder="请输入角色名称"
+          :placeholder="$t('module.roleManagement.roleNamePlaceholder')"
           clearable
           class="!w-[180px]"
         />
       </el-form-item>
-      <el-form-item label="角色标识：" prop="roleLabel">
+      <el-form-item
+        :label="`${$t('module.roleManagement.roleLabel')}: `"
+        prop="roleLabel"
+      >
         <el-input
           v-model="form.roleLabel"
-          placeholder="请输入角色标识"
+          :placeholder="$t('module.roleManagement.roleLabelPlaceholder')"
           clearable
           class="!w-[180px]"
         />
@@ -65,16 +72,16 @@ const {
           :loading="loading"
           @click="onSearch"
         >
-          搜索
+          {{ $t("buttons.hssearch") }}
         </el-button>
         <el-button :icon="useRenderIcon(Refresh)" @click="resetForm(formRef)">
-          重置
+          {{ $t("buttons.hsreset") }}
         </el-button>
       </el-form-item>
     </el-form>
 
     <PureTableBar
-      title="角色管理"
+      :title="$t('menus.roleManagement')"
       :columns="columns"
       @refresh="onSearch"
     >
@@ -84,7 +91,7 @@ const {
           :icon="useRenderIcon(AddFill)"
           @click="openDialog()"
         >
-          新增角色
+          {{ $t("buttons.hsadd") }}
         </el-button>
       </template>
       <template v-slot="{ size, dynamicColumns }">
@@ -115,9 +122,9 @@ const {
               type="primary"
               :size="size"
               :icon="useRenderIcon(EditPen)"
-              @click="openDialog('修改', row)"
+              @click="openDialog(OperationType.EDIT, row)"
             >
-              修改
+              {{ $t("buttons.hsedit") }}
             </el-button>
             <el-button
               class="reset-margin"
@@ -127,10 +134,12 @@ const {
               :icon="useRenderIcon(Menu)"
               @click="handleMenu"
             >
-              菜单权限
+              {{ $t("module.roleManagement.menu") }}
             </el-button>
             <el-popconfirm
-              :title="`是否确认删除角色名称为${row.name}的这条数据`"
+              :title="`${$t('module.roleManagement.deleteConfirm', {
+                roleName: row.roleName
+              })}`"
               @confirm="handleDelete(row)"
             >
               <template #reference>
@@ -141,7 +150,7 @@ const {
                   :size="size"
                   :icon="useRenderIcon(Delete)"
                 >
-                  删除
+                  {{ $t("buttons.hsdelete") }}
                 </el-button>
               </template>
             </el-popconfirm>

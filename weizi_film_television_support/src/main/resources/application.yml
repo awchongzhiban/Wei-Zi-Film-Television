@@ -38,11 +38,16 @@ spring:
       resolve-lazily: false
       # 超过1Mb，就IO到临时目录
       # file-size-threshold: 5MB
+  mvc:
+    # 让"无任何 handler 匹配"的请求抛出 NoHandlerFoundException，
+    # 交由全局异常处理器统一返回友好 JSON，而不是回落到默认 HTML 错误页
+    # （前端按 JSON 解析时会失败，表现为莫名其妙的报错）
+    throw-exception-if-no-handler-found: true
   web:
     resources:
       static-locations:
         - classpath:/static/
-        - file:D:\\XiaoBai\\admin\\video\\sliceMovie
+        - file:F:\\movie\\admin\\video\\sliceMovie
 # 自定义上传文件大小
 file-upload:
   avatar:
@@ -57,12 +62,21 @@ file-upload:
     max-size: 2MB
 server:
   port: 9090
+
+logging:
+  file:
+    name: E:/javaitems/weizi_film_television/logs/app.log
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      max-history: 30
+
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 item:
   static-path: "src/main/resources/static" # 存储头像的静态目录下的文件夹（用于上传的时候用的）
-  avatar-path: "D:/XiaoBai/admin/avatar/" # 存储头像的路径写死
+  avatar-path: "F:/movie/admin/avatar/" # 存储头像的路径写死
   poster-path: "/images/poster/" # 存储海报的静态目录下的文件夹
 #logging:
 #  level:
@@ -74,31 +88,61 @@ superadmin:
   id: 1
 app:
   # 存储转码视频的文件夹
-  video-folder: "D:/XiaoBai/admin/ffmpegVideo/"
+  video-folder: "F:/movie/admin/ffmpegVideo/"
   # 允许上传的视频格式（暂时先这两个格式）
-  allowed-file-types: mp4,mkv
+  allowed-file-types: mp4,mkv,srt,ass,vtt
   site: "http://localhost:9090/"
+  # 免费试看时长（秒）：所有用户（含未登录、VIP影片）均可免费试看前 N 秒；之后免费片需登录、VIP片需VIP
+  playback-preview-seconds: 300
 # 视频文件路径
 video:
-  temp-folder: "D:/XiaoBai/admin/video/temp/"
-  slice-movie-folder: "D:/XiaoBai/admin/video/sliceMovie/"
-  movie-folder: "D:/XiaoBai/admin/video/movie/"
+  temp-folder: "F:/movie/admin/video/temp/"
+  slice-movie-folder: "F:/movie/admin/video/sliceMovie/"
+  movie-folder: "F:/movie/admin/video/movie/"
 ffmpeg:
-  ffmpeg-exe: "D:/javaTool/ffmpeg-6.1.1-full_build/bin/ffmpeg.exe"
-  ffprobe-exe: "D:/javaTool/ffmpeg-6.1.1-full_build/bin/ffprobe.exe"
-  movie-slice-duration: 1 # 切片时长（s）
+  ffmpeg-exe: "E:/javaTool/ffmpeg-8.0.1-full_build/bin/ffmpeg.exe"
+  ffprobe-exe: "E:/javaTool/ffmpeg-8.0.1-full_build/bin/ffprobe.exe"
+  movie-slice-duration: 6 # 切片时长（s），配合更密集关键帧（默认每2s）兼顾拖动seek
+  thumbnail-enabled: true # 生成拖动预览雪碧图（类腾讯视频）
+  thumbnail-interval: 5 # 每隔多少秒取一帧缩略图
+  thumbnail-width: 160 # 单张缩略图宽
+  thumbnail-height: 90 # 单张缩略图高
+  thread-count: 6 # 单任务ffmpeg线程数（按CPU可调；9700X 16线程设为6≈占用37%，转码时电脑仍流畅；拉满可下调，求更快可上调但会更吃CPU）
+  ffprobe-timeout-seconds: 60 # ffprobe基础超时（秒）
+  ffprobe-timeout-seconds-url: 45 # 远程URL探测超时（秒）
+  ffprobe-timeout-seconds-local: 180 # 本地回退探测超时（秒）
 # 自定义minio 参数配置
 minio:
   endpoint: http://localhost:9000 # MinIO服务所在地址和端口号
-  access-key: ciKCR3sS0JQIsANqShAq # 访问的key
-  secret-key: KoXWbJ0oQ8pzvvSNMy29xRiWXFv99cWmYLCGR3Yd # 访问的秘钥
-  bucket-name: formal-file
-  bucket-name-slice: slice-file
-  bucket-name-slice-movie: slice-movie-file
-  bucket-name-movie-main-poster: movie-main-poster-file
-  bucket-name-movie-poster: movie-poster-file
-  bucket-name-admin-avatar: admin-avatar-file
-  expire-time-seconds: 15
+  public-url: http://192.168.3.16:9000 # 浏览器可直连的 MinIO 地址（改成你实际能访问 MinIO 的主机:端口；图片桶需允许匿名读取）
+  avatar-proxy-url: http://localhost:9090/admin/admin/avatar # 头像访问统一走后端转发
+  avatar-sign-enabled: true # 开启头像防盗链签名
+  avatar-sign-secret: change-this-avatar-sign-secret # 上线请改成随机强密钥
+  avatar-sign-expire-seconds: 600 # 头像签名链接有效期（秒）
+  access-key: 6VvDEMqf6AAhzz35aLs8 # 访问的key
+  secret-key: cNoNhdqdmnlC0MnMgYILcFKB8GOSE6b3KF8473F7 # 访问的秘钥
+  # 收敛为 2 个桶：媒体桶（源片/HLS切片/缩略图）、图片桶（海报/头像）
+  bucket-media: weizi-media
+  bucket-image: weizi-image
+  expire-time-seconds: 3600 # 图片/视频展示用签名URL有效期（秒），原为15秒过短，刷新后易失效
 sequential-file-processor:
-  max-threads: 1 # ffmpeg文件切片最大线程数
-
+  max-threads: 2 # ffmpeg切片执行线程池大小
+transcode:
+  worker-count: 1 # 并行转码任务数（队列消费者）；设为1可避免多个转码同时跑把CPU打满，单任务仍有 thread-count 限流
+  use-minio-input-url: true # 让ffmpeg直接读取MinIO预签名URL，避免先下载到本地
+  minio-input-url-expire-seconds: 86400 # 大文件转码时输入URL有效期（秒）
+  stale-running-minutes: 3 # RUNNING长时间无有效进程/进度时允许自动恢复重入队
+  abr-enabled: true # 是否启用多清晰度ABR输出
+  abr-heights: 2160,1080,720,360 # ABR输出档位（去掉480；会按源分辨率自动过滤，避免上采样）
+  abr-top-rung-copy-if-source: true # 当最高档与源分辨率一致时，最高档不重编码，直接切片
+# 用户存储（模拟服务器存储点）：F盘为老旧机械盘，作为用户上传的落盘位置
+user-storage:
+  root: "F:/weizi_server_storage"
+# 弹幕配置
+weizi:
+  danmaku:
+    send-interval-seconds: 3 # 同一用户发送间隔（防刷屏）
+    daily-limit-per-user: 200 # 单用户单内容每日发送上限
+    need-review: false # 新弹幕是否需后台审核后才可见（true=先审后发）
+    max-length: 100 # 单条弹幕最大字符数（前端同步限制，后端硬上限255）
+    block-words: "" # 敏感词，英文逗号分隔；命中后禁止发送（生产建议入库维护）

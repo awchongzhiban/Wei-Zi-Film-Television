@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.AdminNotificationMapper">
+
+    <sql id="AudienceMatch">
+        (
+            audience_scope = 'ALL'
+            OR (audience_scope = 'SELF' AND target_admin_id = #{adminId})
+            <if test="permList != null and permList.size() > 0">
+                OR (audience_scope = 'PERM' AND audience_value IN
+                <foreach collection="permList" item="perm" open="(" separator="," close=")">
+                    #{perm}
+                </foreach>
+                )
+            </if>
+        )
+    </sql>
+
+    <select id="selectMyNotifications" resultType="com.weizi.common.domain.vo.list.AdminNotificationVO">
+        SELECT
+            notification_id,
+            title,
+            content,
+            level,
+            event_type,
+            audience_scope,
+            target_path,
+            target_query,
+            related_type,
+            related_id,
+            is_read,
+            read_time,
+            create_time
+        FROM admin_notification
+        <where>
+            <include refid="AudienceMatch"/>
+            <if test="onlyUnread != null and onlyUnread">
+                AND is_read = 0
+            </if>
+        </where>
+        ORDER BY notification_id DESC
+        <if test="limit != null and limit > 0">
+            LIMIT #{limit}
+        </if>
+    </select>
+
+    <update id="markRead">
+        UPDATE admin_notification
+        SET is_read = 1,
+            read_time = now(),
+            update_time = now()
+        <where>
+            notification_id = #{notificationId}
+            AND <include refid="AudienceMatch"/>
+        </where>
+    </update>
+
+    <update id="markAllRead">
+        UPDATE admin_notification
+        SET is_read = 1,
+            read_time = now(),
+            update_time = now()
+        <where>
+            is_read = 0
+            AND <include refid="AudienceMatch"/>
+        </where>
+    </update>
+
+    <select id="countUnreadByFingerprint" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM admin_notification
+        WHERE is_read = 0
+          AND event_type = #{eventType}
+          AND related_type = #{relatedType}
+          AND related_id = #{relatedId}
+          AND target_admin_id = #{targetAdminId}
+    </select>
+</mapper>

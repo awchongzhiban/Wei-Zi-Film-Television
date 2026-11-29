@@ -6,10 +6,7 @@ import { FormProps } from "./utils/types";
 import { transformI18n } from "@/plugins/i18n";
 import { IconSelect } from "@/components/ReIcon";
 import Segmented from "@/components/ReSegmented";
-import {
-  menuTypeOptions,
-  statusOptions,
-} from "./utils/enums";
+import { menuTypeOptions, statusOptions } from "./utils/enums";
 
 const props = withDefaults(defineProps<FormProps>(), {
   formInline: () => ({
@@ -23,7 +20,7 @@ const props = withDefaults(defineProps<FormProps>(), {
     icon: "",
     perms: "",
     status: false,
-    sort: 0,
+    sort: 0
   })
 });
 
@@ -42,11 +39,11 @@ defineExpose({ getRef });
     ref="ruleFormRef"
     :model="newFormInline"
     :rules="formRules"
-    label-width="82px"
+    label-width="115px"
   >
     <el-row :gutter="30">
       <re-col>
-        <el-form-item label="菜单类型">
+        <el-form-item :label="$t('module.menuManagement.menuType')">
           <Segmented
             v-model="newFormInline.menuType"
             :options="menuTypeOptions"
@@ -55,7 +52,7 @@ defineExpose({ getRef });
       </re-col>
 
       <re-col>
-        <el-form-item label="上级菜单">
+        <el-form-item :label="$t('module.menuManagement.previousMenu')">
           <el-cascader
             v-show="newFormInline.menuType !== 2"
             v-model="newFormInline.parentId"
@@ -69,7 +66,7 @@ defineExpose({ getRef });
             }"
             clearable
             filterable
-            placeholder="请选择上级菜单"
+            :placeholder="$t('module.menuManagement.previousMenuPlaceholder')"
           >
             <template #default="{ node, data }">
               <span>{{ transformI18n(data.menuName) }}</span>
@@ -80,20 +77,23 @@ defineExpose({ getRef });
       </re-col>
 
       <re-col :value="12" :xs="24" :sm="24">
-        <el-form-item label="菜单名称" prop="menuName">
+        <el-form-item
+          :label="$t('module.menuManagement.menuName')"
+          prop="menuName"
+        >
           <el-input
             v-model="newFormInline.menuName"
             clearable
-            placeholder="请输入菜单名称"
+            :placeholder="$t('module.menuManagement.menuNamePlaceholder')"
           />
         </el-form-item>
       </re-col>
       <re-col v-if="newFormInline.menuType !== 2" :value="12" :xs="24" :sm="24">
-        <el-form-item label="路由路径" prop="path">
+        <el-form-item :label="$t('module.menuManagement.path')" prop="path">
           <el-input
             v-model="newFormInline.path"
             clearable
-            placeholder="请输入路由路径"
+            :placeholder="$t('module.menuManagement.pathPlaceholder')"
           />
         </el-form-item>
       </re-col>
@@ -103,17 +103,17 @@ defineExpose({ getRef });
         :xs="24"
         :sm="24"
       >
-        <el-form-item label="组件路径">
+        <el-form-item :label="$t('module.menuManagement.componentPath')">
           <el-input
             v-model="newFormInline.componentPath"
             clearable
-            placeholder="请输入组件路径"
+            :placeholder="$t('module.menuManagement.componentPathPlaceholder')"
           />
         </el-form-item>
       </re-col>
 
       <re-col :value="12" :xs="24" :sm="24">
-        <el-form-item label="菜单排序">
+        <el-form-item :label="$t('module.menuManagement.sort')">
           <el-input-number
             v-model="newFormInline.sort"
             class="!w-full"
@@ -124,32 +124,29 @@ defineExpose({ getRef });
         </el-form-item>
       </re-col>
 
+      <re-col :value="12" :xs="24" :sm="24">
+        <el-form-item :label="$t('module.menuManagement.icon')">
+          <IconSelect v-model="newFormInline.icon" class="w-full" />
+        </el-form-item>
+      </re-col>
       <re-col
+        v-if="newFormInline.menuType !== 'DIRECTORY'"
         :value="12"
         :xs="24"
         :sm="24"
       >
-        <el-form-item label="图标">
-          <IconSelect v-model="newFormInline.icon" class="w-full" />
-        </el-form-item>
-      </re-col>
-      <re-col v-if="newFormInline.menuType !== 'DIRECTORY'" :value="12" :xs="24" :sm="24">
         <!-- 权限设置 -->
-        <el-form-item label="权限标识" prop="perms">
+        <el-form-item :label="$t('module.menuManagement.perms')" prop="perms">
           <el-input
             v-model="newFormInline.perms"
             clearable
-            placeholder="请输入权限标识"
+            :placeholder="$t('module.menuManagement.permsPlaceholder')"
           />
         </el-form-item>
       </re-col>
 
-      <re-col
-        :value="12"
-        :xs="24"
-        :sm="24"
-      >
-        <el-form-item label="状态">
+      <re-col :value="12" :xs="24" :sm="24">
+        <el-form-item :label="$t('module.menuManagement.status')">
           <Segmented
             :modelValue="newFormInline.status"
             :options="statusOptions"

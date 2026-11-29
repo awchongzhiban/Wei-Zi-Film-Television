@@ -11,7 +11,9 @@
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
     "@types/swiper": "^6.0.0",
+    "axios": "^1.7.2",
     "element-plus": "^2.7.5",
+    "hls.js": "^1.5.13",
     "pinia": "^2.1.7",
     "pinia-plugin-persistedstate": "^3.2.1",
     "unplugin-auto-import": "^0.17.6",

@@ -1,13 +1,13 @@
 import editForm from "../form.vue";
-import {handleTree} from "@/utils/tree";
-import {message} from "@/utils/message";
-import {deleteMenu, getMenuList, saveMenu, updateMenu} from "@/api/menu";
-import {$t, transformI18n} from "@/plugins/i18n";
-import {addDialog} from "@/components/ReDialog";
-import {h, onMounted, reactive, ref} from "vue";
-import type {FormItemProps} from "../utils/types";
-import {cloneDeep} from "@pureadmin/utils";
-import {useRenderIcon} from "@/components/ReIcon/src/hooks";
+import { handleTree } from "@/utils/tree";
+import { message } from "@/utils/message";
+import { deleteMenu, getMenuList, saveMenu, updateMenu } from "@/api/menu";
+import { $t, transformI18n } from "@/plugins/i18n";
+import { addDialog } from "@/components/ReDialog";
+import { h, onMounted, reactive, ref } from "vue";
+import type { FormItemProps } from "../utils/types";
+import { cloneDeep } from "@pureadmin/utils";
+import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import OperationType from "@/utils/enum";
 
 export function useMenu() {
@@ -31,7 +31,7 @@ export function useMenu() {
     }
   };
 
-  const getMenuTypeNumberOptions = (type: number|string) => {
+  const getMenuTypeNumberOptions = (type: number | string) => {
     switch (type) {
       case "MENU":
         return 1;
@@ -43,7 +43,7 @@ export function useMenu() {
     }
   };
 
-  const getMenuTypeStringOptions = (type: number|string) => {
+  const getMenuTypeStringOptions = (type: number | string) => {
     switch (type) {
       case 1:
         return "MENU";
@@ -72,23 +72,23 @@ export function useMenu() {
         <>
           <span class="inline-block mr-1">
             {h(useRenderIcon(row.icon), {
-              style: {paddingTop: "1px"}
+              style: { paddingTop: "1px" }
             })}
           </span>
           <span>{transformI18n(row.menuName)}</span>
-          {
-            row.menuType !== 'BUTTON' ? (
-              <>
-                <br />
-                <span style={{ paddingLeft: row.icon ? '40px' : '25px' }}>{row.menuName}</span>
-              </>
-            ) : null
-          }
+          {row.menuType !== "BUTTON" ? (
+            <>
+              <br />
+              <span style={{ paddingLeft: row.icon ? "40px" : "25px" }}>
+                {row.menuName}
+              </span>
+            </>
+          ) : null}
         </>
       )
     },
     {
-      label: $t("module.menuManagement.menuType"),
+      label: "module.menuManagement.menuType",
       prop: "menuType",
       width: 100,
       cellRenderer: ({ row, props }) => (
@@ -102,19 +102,19 @@ export function useMenu() {
       )
     },
     {
-      label: $t("module.menuManagement.path"),
+      label: "module.menuManagement.path",
       prop: "path"
     },
     {
-      label: $t("module.menuManagement.componentPath"),
-      prop: "componentPath",
+      label: "module.menuManagement.componentPath",
+      prop: "componentPath"
     },
     {
-      label: $t("module.menuManagement.perms"),
+      label: "module.menuManagement.perms",
       prop: "perms"
     },
     {
-      label: $t("module.menuManagement.status"),
+      label: "module.menuManagement.status",
       prop: "status",
       width: 100,
       cellRenderer: ({ row, props }) => (
@@ -128,12 +128,12 @@ export function useMenu() {
       )
     },
     {
-      label: $t("module.menuManagement.sort"),
+      label: "module.menuManagement.sort",
       prop: "sort",
       width: 100
     },
     {
-      label: $t("buttons.hsoperation"),
+      label: "buttons.hsoperation",
       fixed: "right",
       width: 210,
       slot: "operation"
@@ -164,21 +164,23 @@ export function useMenu() {
 
     const newTreeList = [];
     for (let i = 0; i < treeList.length; i++) {
-        const item = treeList[i];
-        // 只有当 menuType 不是 "BUTTON" 时，才处理并添加到新列表中
-        if (item.menuType !== "BUTTON") {
-            item.menuName = transformI18n(item.menuName);
-            // 递归处理子菜单，确保子菜单也经过相同逻辑的过滤
-            item.children = formatHigherMenuOptions(item.children);
-            newTreeList.push(item);
-        }
+      const item = treeList[i];
+      // 只有当 menuType 不是 "BUTTON" 时，才处理并添加到新列表中
+      if (item.menuType !== "BUTTON") {
+        item.menuName = transformI18n(item.menuName);
+        // 递归处理子菜单，确保子菜单也经过相同逻辑的过滤
+        item.children = formatHigherMenuOptions(item.children);
+        newTreeList.push(item);
+      }
     }
     return newTreeList;
-}
-
+  }
 
   function openDialog(addOrEdit = OperationType.ADD, row?: FormItemProps) {
-    let title = addOrEdit === OperationType.ADD ? "module.menuManagement.dialogAddTitle" : "module.menuManagement.dialogEditTitle";
+    let title =
+      addOrEdit === OperationType.ADD
+        ? "module.menuManagement.dialogAddTitle"
+        : "module.menuManagement.dialogEditTitle";
     addDialog({
       title: `${transformI18n(title)}`,
       props: {
@@ -193,7 +195,7 @@ export function useMenu() {
           menuType: getMenuTypeNumberOptions(row?.menuType),
           perms: row?.perms,
           status: row?.status ?? false,
-          sort: row?.sort ?? 0,
+          sort: row?.sort ?? 0
         }
       },
       width: "45%",
@@ -205,16 +207,13 @@ export function useMenu() {
         const FormRef = formRef.value.getRef();
         const curData = options.props.formInline as FormItemProps;
         function chores() {
-          let messageContent = $t('module.menuManagement.saveSuccessMessage', {
+          let messageContent = $t("module.menuManagement.saveSuccessMessage", {
             addOrEdit: transformI18n(title),
             menuName: transformI18n(curData.menuName)
           });
-          message(
-            messageContent,
-            {
-              type: "success"
-            }
-          );
+          message(messageContent, {
+            type: "success"
+          });
           done(); // 关闭弹框
           onSearch(); // 刷新表格数据
         }
@@ -248,17 +247,25 @@ export function useMenu() {
   }
 
   function handleDelete(row) {
-    deleteMenu(row.menuId).then(res => {
-      if (res.code === 200) {
-        message(`您删除了菜单名称为${transformI18n(row.menuName)}的这条数据`, {
-          type: "success"
-        });
-      } else {
-        message(res.msg, { type: "error" });
-      }
-    }).finally(() => {
-      onSearch();
-    });
+    deleteMenu(row.menuId)
+      .then(res => {
+        if (res.code === 200) {
+          let messageContent = $t(
+            "module.menuManagement.deleteSuccessMessage",
+            {
+              menuName: transformI18n(row.menuName)
+            }
+          );
+          message(messageContent, {
+            type: "success"
+          });
+        } else {
+          message(res.msg, { type: "error" });
+        }
+      })
+      .finally(() => {
+        onSearch();
+      });
   }
 
   onMounted(() => {

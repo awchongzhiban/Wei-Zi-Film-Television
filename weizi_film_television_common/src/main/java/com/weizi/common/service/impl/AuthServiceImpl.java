@@ -15,7 +15,6 @@ import com.weizi.common.service.MenuService;
 import com.weizi.common.utils.JwtUtils;
 import com.weizi.common.utils.imageutils.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FilenameUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,23 +22,18 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class AuthServiceImpl implements IAuthService {
     private final MenuService menuService;
-    @Value("${item.avatar-path}")
-    private String avatarPath;
     @Value("${superadmin.id}")
-    // 超级管理员角色ID
     private Long SUPER_ADMIN_ROLE_ID;
 
     private final AuthenticationManager authenticationManager;
-
     private final JwtUtils jwtUtils;
     private final ImageUtils imageUtils;
+
     public AuthServiceImpl(AuthenticationManager authenticationManager, JwtUtils jwtUtils, ImageUtils imageUtils, MenuService menuService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
@@ -67,10 +61,9 @@ public class AuthServiceImpl implements IAuthService {
         AdminPO adminPO = loginAdmin.getAdminPO();
         AdminInfoVO adminInfoVO = new AdminInfoVO();
         BeanUtil.copyProperties(adminPO,adminInfoVO);
-        Optional.ofNullable(adminInfoVO.getAvatar()).ifPresent(avatar -> {
-            String extension = FilenameUtils.getExtension(avatar);
-            adminInfoVO.setAvatar("data:image/" + extension.toLowerCase() + ";base64," + imageUtils.encodeImageToBase64(avatarPath + avatar));
-        });
+        if (ObjectUtil.isNotNull(adminInfoVO.getAvatar())) {
+            adminInfoVO.setAvatar(imageUtils.getAdminAvatarUrl(adminInfoVO.getAvatar()));
+        }
         adminInfoVO.setToken(token);
         List<Long> longList = adminPO.getRoleList().stream().map(RolePO::getRoleId).toList();
         // 设置路由

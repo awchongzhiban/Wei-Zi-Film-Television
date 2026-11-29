@@ -2,6 +2,8 @@
 import Search from "./search/index.vue";
 import Notice from "./notice/index.vue";
 import mixNav from "./sidebar/mixNav.vue";
+import SelfProfileDrawer from "./profile/selfProfileDrawer.vue";
+import { ref } from "vue";
 import { useNav } from "@/layout/hooks/useNav";
 import FullScreen from "./sidebar/fullScreen.vue";
 import Breadcrumb from "./sidebar/breadCrumb.vue";
@@ -9,6 +11,7 @@ import topCollapse from "./sidebar/topCollapse.vue";
 import { useTranslationLang } from "../hooks/useTranslationLang";
 import globalization from "@/assets/svg/globalization.svg?component";
 import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
+import UserSettingsLine from "@iconify-icons/ri/user-settings-line";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 const {
@@ -26,6 +29,9 @@ const {
 } = useNav();
 
 const { t, locale, translationCh, translationEn } = useTranslationLang();
+
+const selfProfileDrawerRef = ref();
+const openSelfProfile = () => selfProfileDrawerRef.value?.openDrawer();
 </script>
 
 <template>
@@ -86,11 +92,18 @@ const { t, locale, translationCh, translationEn } = useTranslationLang();
       <!-- 退出登录 -->
       <el-dropdown trigger="click">
         <span class="el-dropdown-link navbar-bg-hover select-none">
-          <img :src="userAvatar" :style="avatarsStyle" />
+          <img :src="userAvatar" :style="avatarsStyle" alt="avatar" />
           <p v-if="username" class="dark:text-white">{{ username }}</p>
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
+            <el-dropdown-item @click="openSelfProfile">
+              <IconifyIconOffline
+                :icon="UserSettingsLine"
+                style="margin: 5px"
+              />
+              编辑自身
+            </el-dropdown-item>
             <el-dropdown-item @click="logout">
               <IconifyIconOffline
                 :icon="LogoutCircleRLine"
@@ -109,6 +122,7 @@ const { t, locale, translationCh, translationEn } = useTranslationLang();
         <IconifyIconOffline :icon="Setting" />
       </span>
     </div>
+    <SelfProfileDrawer ref="selfProfileDrawerRef" />
   </div>
 </template>
 

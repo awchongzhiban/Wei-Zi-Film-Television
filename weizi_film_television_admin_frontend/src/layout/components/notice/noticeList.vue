@@ -9,6 +9,10 @@ const props = defineProps({
     default: () => []
   }
 });
+
+const emit = defineEmits<{
+  (e: "item-click", item: ListItem): void;
+}>();
 </script>
 
 <template>
@@ -17,6 +21,7 @@ const props = defineProps({
       v-for="(item, index) in props.list"
       :key="index"
       :noticeItem="item"
+      @item-click="emit('item-click', $event)"
     />
   </div>
   <el-empty v-else description="暂无消息" />

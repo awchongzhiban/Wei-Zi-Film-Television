@@ -23,6 +23,10 @@ public interface AdminService extends IService<AdminPO> {
 
     WeiZiResult updateAdmin(AdminDTO adminDTO);
 
+    WeiZiResult updateAdminStatus(Long adminId, Boolean status);
+
+    WeiZiResult updateSelfProfile(AdminDTO adminDTO);
+
     String searchAdminAvatarById(Long adminId);
 
     WeiZiResult deleteByAdminId(Long adminId);

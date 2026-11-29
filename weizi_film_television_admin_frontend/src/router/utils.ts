@@ -25,13 +25,14 @@ import { usePermissionStoreHook } from "@/store/modules/permission";
 const modulesRoutes = import.meta.glob("/src/views/**/*.{vue,tsx}");
 
 // 动态路由
-import {getAsyncRoutes, MenuResultType} from "@/api/routes";
+import { getAsyncRoutes } from "@/api/routes";
+import type { MenuResultType } from "@/api/routes";
 
 function handRank(routeInfo: any) {
   const { name, path, parentId, meta } = routeInfo;
   return isAllEmpty(parentId)
     ? isAllEmpty(meta?.rank) ||
-    (meta?.rank === 0 && name !== "Home" && path !== "/")
+        (meta?.rank === 0 && name !== "Home" && path !== "/")
     : false;
 }
 
@@ -202,34 +203,40 @@ function formatRouterList(data: MenuResultType[]) {
 }
 
 // 递归处理菜单项
-function handleMenuItems(items: MenuResultType[], parentList: RouteRecordRaw[]) {
+function handleMenuItems(
+  items: MenuResultType[],
+  parentList: RouteRecordRaw[]
+) {
   items.forEach(item => {
-    if (item.menuType === 'BUTTON' || !item.path) return;
+    if (item.menuType === "BUTTON" || !item.path) return;
+
+    const auths = (item.children || [])
+      .filter(child => child.menuType === "BUTTON" && !!child.perms)
+      .map(child => child.perms as string);
 
     const routerInfo = {
       path: item.path,
       name: item.menuName,
+      component: item.componentPath,
       meta: {
         title: item.menuName,
-        icon: item.icon, // 假设icon信息存在
+        icon: item.icon,
         parentId: item.parentId,
         backstage: true,
-        hiddenTag: item.menuType === 'BUTTON',
-        rank: item.sort
+        hiddenTag: item.menuType === "BUTTON",
+        rank: item.sort,
+        auths
       },
       children: []
-    };
+    } as unknown as RouteRecordRaw;
 
-    // 如果当前项有子菜单，递归处理子菜单
     if (item.children && Array.isArray(item.children)) {
-      handleMenuItems(item.children, routerInfo.children);
+      handleMenuItems(item.children, routerInfo.children as RouteRecordRaw[]);
     }
 
-    // 将当前项添加到父级列表
     parentList.push(routerInfo);
   });
 }
-
 
 /**
  * 将多级嵌套路由处理成一维数组
@@ -310,10 +317,55 @@ function handleAliveRoute({ name }: ToRouteType, mode?: string) {
   }
 }
 
+function normalizeViewPath(path: string) {
+  return path.startsWith("/") ? path : `/${path}`;
+}
+
+function resolveRouteComponent(
+  route: RouteRecordRaw,
+  modulesRoutesKeys: string[]
+) {
+  const rawComponent = (route as any)?.component;
+  const componentPath = typeof rawComponent === "string" ? rawComponent : "";
+  const rawPath = (route?.path as string) || "";
+  const candidates: string[] = [];
+
+  if (componentPath) {
+    const clean = componentPath.replace(/\.(vue|tsx)$/i, "");
+    candidates.push(normalizeViewPath(clean));
+    candidates.push(`/src/views${normalizeViewPath(clean)}`);
+  }
+
+  if (rawPath) {
+    const cleanPath = rawPath.replace(/^\//, "");
+    candidates.push(`/src/views/${cleanPath}`);
+
+    const segments = cleanPath.split("/").filter(Boolean);
+    if (segments[0] === "system") {
+      candidates.push(`/src/views/${segments.slice(1).join("/")}`);
+    }
+  }
+
+  for (const candidate of candidates) {
+    const index = modulesRoutesKeys.findIndex(
+      key =>
+        key.includes(candidate + ".vue") || key.includes(candidate + ".tsx")
+    );
+    if (index !== -1) {
+      return modulesRoutes[modulesRoutesKeys[index]];
+    }
+  }
+
+  return null;
+}
+
 /** 过滤后端传来的动态路由 重新生成规范路由 */
 function addAsyncRoutes(arrRoutes: Array<RouteRecordRaw>) {
   if (!arrRoutes || !arrRoutes.length) return;
   const modulesRoutesKeys = Object.keys(modulesRoutes);
+  const fallback404Key = modulesRoutesKeys.find(key =>
+    key.includes("/src/views/error/404.vue")
+  );
   arrRoutes.forEach((v: RouteRecordRaw) => {
     // 父级的redirect属性取值：如果子级存在且父级的redirect属性不存在，默认取第一个子级的path；如果子级存在且父级的redirect属性存在，取存在的redirect属性，会覆盖默认值
     if (v?.children && v.children.length && !v.redirect)
@@ -321,11 +373,15 @@ function addAsyncRoutes(arrRoutes: Array<RouteRecordRaw>) {
     // 父级的name属性取值：如果子级存在且父级的name属性不存在，默认取第一个子级的name；如果子级存在且父级的name属性存在，取存在的name属性，会覆盖默认值（注意：测试中发现父级的name不能和子级name重复，如果重复会造成重定向无效（跳转404），所以这里给父级的name起名的时候后面会自动加上`Parent`，避免重复）
     if (v?.children && v.children.length && !v.name)
       v.name = (v.children[0].name as string) + "Parent";
-    // 对后端传component组件路径和不传做兼容（如果后端传component组件路径，那么path可以随便写，如果不传，component组件路径会跟path保持一致）
-    const index = v?.component
-      ? modulesRoutesKeys.findIndex(ev => ev.includes(v.component as any))
-      : modulesRoutesKeys.findIndex(ev => ev.includes(v.path));
-    v.component = modulesRoutes[modulesRoutesKeys[index]];
+
+    const resolvedComponent = resolveRouteComponent(v, modulesRoutesKeys);
+    if (resolvedComponent) {
+      v.component = resolvedComponent;
+    } else if (typeof (v as any)?.component === "string" && fallback404Key) {
+      // Fallback avoids vue-router runtime crash when backend component_path is not resolvable.
+      v.component = modulesRoutes[fallback404Key];
+    }
+
     if (v?.children && v.children.length) {
       addAsyncRoutes(v.children);
     }
@@ -367,10 +423,9 @@ function hasAuth(value: string | Array<string>): boolean {
   /** 从当前路由的`meta`字段里获取按钮级别的所有自定义`code`值 */
   const metaAuths = getAuths();
   if (!metaAuths) return false;
-  const isAuths = isString(value)
+  return isString(value)
     ? metaAuths.includes(value)
     : isIncludeAllChildren(value, metaAuths);
-  return isAuths ? true : false;
 }
 
 /** 获取所有菜单中的第一个菜单（顶级菜单）*/

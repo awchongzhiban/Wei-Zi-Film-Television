@@ -1,5 +1,4 @@
 import { $t } from "@/plugins/i18n";
-import {error} from "@/router/enums";
 const Layout = () => import("@/layout/index.vue");
 
 export default [
@@ -46,6 +45,113 @@ export default [
         path: "/redirect/:path(.*)",
         name: "Redirect",
         component: () => import("@/layout/redirect.vue")
+      }
+    ]
+  },
+  {
+    path: "/media/upload-task",
+    name: "UploadTask",
+    component: Layout,
+    meta: {
+      title: "上传任务总览",
+      showLink: false,
+      rank: 106
+    },
+    children: [
+      {
+        path: "",
+        name: "UploadTaskIndex",
+        component: () => import("@/views/media/upload-task/index.vue"),
+        meta: {
+          title: "上传任务总览",
+          showLink: false
+        }
+      }
+    ]
+  },
+  {
+    path: "/media/danmaku",
+    name: "DanmakuManage",
+    component: Layout,
+    meta: {
+      title: "弹幕管理",
+      showLink: true,
+      icon: "chatDotSquare",
+      ranks: 107
+    },
+    children: [
+      {
+        path: "",
+        name: "DanmakuManageIndex",
+        component: () => import("@/views/media/danmaku/index.vue"),
+        meta: {
+          title: "弹幕管理",
+          showLink: true
+        }
+      }
+    ]
+  },
+  {
+    path: "/media/review-history",
+    name: "ReviewHistory",
+    component: Layout,
+    meta: {
+      title: "审核历史",
+      showLink: true,
+      icon: "histogram",
+      ranks: 108
+    },
+    children: [
+      {
+        path: "",
+        name: "ReviewHistoryIndex",
+        component: () => import("@/views/media/review/history.vue"),
+        meta: {
+          title: "审核历史",
+          showLink: true
+        }
+      }
+    ]
+  },
+  {
+    path: "/media/movie/editor",
+    name: "MovieEditor",
+    component: Layout,
+    meta: {
+      title: "电影编辑",
+      showLink: false,
+      rank: 107
+    },
+    children: [
+      {
+        path: "",
+        name: "MovieEditorIndex",
+        component: () => import("@/views/media/movie/editor.vue"),
+        meta: {
+          title: "电影编辑",
+          showLink: false
+        }
+      }
+    ]
+  },
+  {
+    path: "/media/series/editor",
+    name: "SeriesEditor",
+    component: Layout,
+    meta: {
+      title: "电视剧编辑",
+      showLink: false,
+      rank: 108
+    },
+    children: [
+      {
+        path: "",
+        name: "SeriesEditorIndex",
+        component: () => import("@/views/media/series/editor.vue"),
+        meta: {
+          title: "电视剧编辑",
+          showLink: false
+        }
       }
     ]
   },

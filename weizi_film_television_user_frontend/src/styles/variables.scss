@@ -1,0 +1,96 @@
+/**
+ * 设计令牌（Design Tokens）
+ *
+ * 全站唯一的样式变量来源。页面样式一律引用这里的变量，禁止再硬编码色值/尺寸，
+ * 以保证视觉一致性，并让主题调整只需改这一处。
+ *
+ * 命名约定：--wz-{类别}-{语义}
+ */
+
+:root {
+  /* ===== 品牌色 ===== */
+  --wz-brand: #fb7299;
+  --wz-brand-hover: #fc8bab;
+  --wz-brand-active: #e35a80;
+  --wz-brand-soft: rgba(251, 114, 153, 0.15);
+  --wz-brand-border: rgba(251, 114, 153, 0.4);
+
+  /* ===== 语义色 ===== */
+  --wz-success: #67c23a;
+  --wz-warning: #e6a23c;
+  --wz-danger: #f56c6c;
+  --wz-info: #909399;
+  --wz-vip: #ff650f;
+  --wz-vip-gradient: linear-gradient(135deg, #ff650f, #ff8f35);
+
+  /* ===== 背景层级（深色影院风，由深到浅）===== */
+  --wz-bg-page: #0f0f1a;
+  --wz-bg-surface: #1a1a2e;
+  --wz-bg-elevated: #242442;
+  --wz-bg-hero: linear-gradient(135deg, #1c1c2e 0%, #16162a 100%);
+  --wz-bg-hover: rgba(255, 255, 255, 0.06);
+  --wz-bg-active: rgba(255, 255, 255, 0.1);
+  --wz-bg-overlay: rgba(0, 0, 0, 0.6);
+  --wz-bg-backdrop: rgba(0, 0, 0, 0.35);
+  --wz-bg-placeholder: #252540;
+
+  /* ===== 文字 ===== */
+  --wz-text-primary: rgba(255, 255, 255, 0.92);
+  --wz-text-regular: rgba(255, 255, 255, 0.75);
+  --wz-text-secondary: rgba(255, 255, 255, 0.55);
+  --wz-text-placeholder: rgba(255, 255, 255, 0.35);
+  --wz-text-disabled: rgba(255, 255, 255, 0.25);
+
+  /* ===== 边框 ===== */
+  --wz-border: rgba(255, 255, 255, 0.1);
+  --wz-border-light: rgba(255, 255, 255, 0.06);
+  --wz-border-strong: rgba(255, 255, 255, 0.2);
+
+  /* ===== 圆角 ===== */
+  --wz-radius-xs: 3px;
+  --wz-radius-sm: 4px;
+  --wz-radius: 8px;
+  --wz-radius-lg: 12px;
+  --wz-radius-xl: 16px;
+  --wz-radius-full: 999px;
+
+  /* ===== 间距（4px 基准）===== */
+  --wz-space-xs: 4px;
+  --wz-space-sm: 8px;
+  --wz-space: 12px;
+  --wz-space-md: 16px;
+  --wz-space-lg: 20px;
+  --wz-space-xl: 28px;
+  --wz-space-xxl: 40px;
+
+  /* ===== 阴影 ===== */
+  --wz-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --wz-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --wz-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --wz-shadow-brand: 0 4px 14px rgba(251, 114, 153, 0.35);
+
+  /* ===== 字号 ===== */
+  --wz-font-xs: 11px;
+  --wz-font-sm: 12px;
+  --wz-font: 13px;
+  --wz-font-md: 14px;
+  --wz-font-lg: 16px;
+  --wz-font-xl: 18px;
+  --wz-font-xxl: 22px;
+  --wz-font-title: 26px;
+
+  /* ===== 动效 ===== */
+  --wz-duration: 0.2s;
+  --wz-duration-slow: 0.35s;
+  --wz-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== 层级 ===== */
+  --wz-z-player: 100;
+  --wz-z-header: 200;
+  --wz-z-overlay: 900;
+  --wz-z-dialog: 1000;
+
+  /* ===== 布局 ===== */
+  --wz-max-width: 1280px;
+  --wz-header-height: 60px;
+}

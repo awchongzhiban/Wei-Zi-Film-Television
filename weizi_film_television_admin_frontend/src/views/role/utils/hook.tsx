@@ -1,133 +1,125 @@
-import dayjs from "dayjs";
 import editForm from "../form.vue";
 import { message } from "@/utils/message";
-import { getRoleList } from "@/api/role";
-import { ElMessageBox } from "element-plus";
-import { usePublicSwitchHooks } from "@/utils/switchHooks";
+import {
+  deleteRole,
+  getRoleList,
+  saveRole,
+  updateRole,
+  getRoleParentIdList
+} from "@/api/role";
 import { addDialog } from "@/components/ReDialog";
+import { OperationType } from "@/utils/enum";
 import type { FormItemProps } from "../utils/types";
 import type { PaginationProps } from "@pureadmin/table";
 import { reactive, ref, onMounted, h, toRaw } from "vue";
+import { $t, transformI18n } from "@/plugins/i18n";
+import { useRoleStoreHook } from "../../../store/modules/role";
 
 export function useRole() {
   const form = reactive({
     roleName: "",
-    roleLabel: ""
+    roleLabel: "",
+    currentPage: 1,
+    pageSize: 10
   });
   const formRef = ref();
   const dataList = ref([]);
   const loading = ref(true);
-  const switchLoadMap = ref({});
-  const { switchStyle } = usePublicSwitchHooks();
   const pagination = reactive<PaginationProps>({
     total: 0,
     pageSize: 10,
     currentPage: 1,
     background: true
   });
+
+  const getStatusType = (
+    isAvailable: boolean,
+    text = false
+  ): string | "danger" | "success" => {
+    if (isAvailable) {
+      return text ? "禁用" : "danger";
+    }
+    return text ? "启用" : "success";
+  };
+
   const columns: TableColumnList = [
     {
-      label: "角色编号",
-      prop: "roleId", // 修改这里
-      minWidth: 100
-    },
-    {
-      label: "角色名称",
+      label: "module.roleManagement.roleName",
       prop: "roleName", // 修改这里
       minWidth: 120
     },
     {
-      label: "角色标识",
+      label: "module.roleManagement.roleLabel",
       prop: "roleLabel", // 修改这里
       minWidth: 150
     },
     {
-      label: "状态",
+      label: "module.roleManagement.status",
       minWidth: 130,
-      cellRenderer: scope => (
-        <el-switch
-          size={scope.props.size === "small" ? "small" : "default"}
-          loading={switchLoadMap.value[scope.index]?.loading}
-          v-model={scope.row.status}
-          active-value={false}
-          inactive-value={true}
-          active-text="已启用"
-          inactive-text="已停用"
-          inline-prompt
-          style={switchStyle.value}
-          onChange={() => onChange(scope as any)}
-        />
+      cellRenderer: ({ row, props }) => (
+        <el-tag
+          size={
+            ((props?.size as string) || "default") as
+              | "large"
+              | "default"
+              | "small"
+          }
+          type={getStatusType(row.status) as "danger" | "success"}
+          effect="plain"
+        >
+          {getStatusType(row.status, true)}
+        </el-tag>
       )
     },
     {
-      label: "备注",
+      label: "module.roleManagement.remark",
       prop: "remark",
       minWidth: 150
     },
     {
-      label: "创建时间",
+      label: "module.roleManagement.createTime",
       prop: "createTime",
       minWidth: 180
     },
     {
-      label: "操作",
+      label: "buttons.hsoperation",
       fixed: "right",
       width: 240,
       slot: "operation"
     }
   ];
 
-  function onChange({ row, index }) {
-    ElMessageBox.confirm(
-      `确认要<strong>${
-        row.status === 0 ? "停用" : "启用"
-      }</strong><strong style='color:var(--el-color-primary)'>${
-        row.roleName
-      }</strong>吗?`,
-      "系统提示",
-      {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning",
-        dangerouslyUseHTMLString: true,
-        draggable: true
-      }
-    )
-      .then(() => {
-        switchLoadMap.value[index] = Object.assign(
-          {},
-          switchLoadMap.value[index],
-          {
-            loading: true
-          }
-        );
-        setTimeout(() => {
-          switchLoadMap.value[index] = Object.assign(
-            {},
-            switchLoadMap.value[index],
+  function handleDelete(row) {
+    deleteRole(row.roleId)
+      .then(res => {
+        console.log("res: ", res);
+        if (res.code === 200) {
+          let messageContent = $t(
+            "module.roleManagement.deleteSuccessMessage",
             {
-              loading: false
+              roleName: transformI18n(row.roleName)
             }
           );
-          message(`已${row.status ? "停用" : "启用"}${row.roleName}`, {
+          message(messageContent, {
             type: "success"
           });
-        }, 300);
-      }).catch(() => {
-        row.status = !row.status;
+        } else {
+          console.log("res.msg: ", res.msg);
+          message(res.msg, { type: "error" });
+        }
+      })
+      .finally(() => {
+        onSearch();
       });
   }
 
-  function handleDelete(row) {
-    message(`您删除了角色名称为${row.roleName}的这条数据`, { type: "success" });
-    onSearch();
-  }
-
   function handleSizeChange(val: number) {
+    form.pageSize = val;
     console.log(`${val} items per page`);
   }
 
   function handleCurrentChange(val: number) {
+    form.currentPage = val;
     console.log(`current page: ${val}`);
   }
 
@@ -136,12 +128,10 @@ export function useRole() {
   }
 
   async function onSearch() {
-    console.log("toRaw form", toRaw(form));
-    console.log("form", form);
     loading.value = true;
     const { data } = await getRoleList(toRaw(form));
-    dataList.value = data.list;
-    pagination.total = data.total;
+    dataList.value = data?.list || [];
+    pagination.total = data?.total || 0;
 
     setTimeout(() => {
       loading.value = false;
@@ -154,14 +144,29 @@ export function useRole() {
     onSearch();
   };
 
-  function openDialog(title = "新增", row?: FormItemProps) {
+  function openDialog(addOrEdit = OperationType.ADD, row?: FormItemProps) {
+    useRoleStoreHook().SET_IS_FIRST(true);
+    let title = "module.roleManagement.dialogAddTitle";
+    let parentIds = [];
+    if (addOrEdit !== OperationType.ADD) {
+      title = "module.roleManagement.dialogEditTitle";
+      useRoleStoreHook().SET_IS_EDIT(addOrEdit === OperationType.EDIT);
+      getRoleParentIdList({ roleId: row?.roleId }).then(({ data, code }) => {
+        if (code === 200 || data) {
+          useRoleStoreHook().SET_EDIT_ROLE_ID_LIST(data);
+        }
+      });
+    }
     addDialog({
-      title: `${title}角色`,
+      title: transformI18n(title),
       props: {
         formInline: {
+          parentId: parentIds,
+          roleId: row?.roleId,
           roleName: row?.roleName ?? "",
           roleLabel: row?.roleLabel ?? "",
-          status: row?.status ?? true,
+          status: row?.status ?? false,
+          sort: row?.sort ?? 0,
           remark: row?.remark ?? ""
         }
       },
@@ -174,22 +179,36 @@ export function useRole() {
         const FormRef = formRef.value.getRef();
         const curData = options.props.formInline as FormItemProps;
         function chores() {
-          message(`您${title}了角色名称为${curData.roleName}的这条数据`, {
+          let messageContent = $t("module.roleManagement.saveSuccessMessage", {
+            addOrEdit: transformI18n(title),
+            roleName: curData.roleName
+          });
+          message(messageContent, {
             type: "success"
           });
+          useRoleStoreHook().SET_IS_FIRST(true);
           done(); // 关闭弹框
           onSearch(); // 刷新表格数据
         }
         FormRef.validate(valid => {
           if (valid) {
-            console.log("curData", curData);
             // 表单规则校验通过
-            if (title === "新增") {
-              // 实际开发先调用新增接口，再进行下面操作
-              chores();
+            if (addOrEdit === OperationType.ADD) {
+              saveRole(curData).then(res => {
+                if (res.code === 200 || res.code === 403) {
+                  chores();
+                } else {
+                  message(res.msg, { type: "error" });
+                }
+              });
             } else {
-              // 实际开发先调用修改接口，再进行下面操作
-              chores();
+              updateRole(curData).then(res => {
+                if (res.code === 200 || res.code === 403) {
+                  chores();
+                } else {
+                  message(res.msg, { type: "error" });
+                }
+              });
             }
           }
         });

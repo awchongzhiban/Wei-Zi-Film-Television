@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.weizi.common.mapper.SeriesEpisodeMapper">
+
+    <select id="countEpisode" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM series_episode
+        <where>
+            <if test="contentId != null">
+                content_id = #{contentId}
+            </if>
+            <if test="seasonId != null">
+                AND season_id = #{seasonId}
+            </if>
+            <if test="publishStatus != null and publishStatus != ''">
+                AND publish_status = #{publishStatus}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectEpisodePage" resultType="com.weizi.common.domain.vo.list.SeriesEpisodeVO">
+        SELECT
+            episode_id,
+            content_id,
+            season_id,
+            episode_no,
+            sort_order,
+            episode_title,
+            publish_status,
+            latest_review_status,
+            is_vip_only,
+            trial_seconds,
+            remark,
+            create_time,
+            update_time
+        FROM series_episode
+        <where>
+            <if test="contentId != null">
+                content_id = #{contentId}
+            </if>
+            <if test="seasonId != null">
+                AND season_id = #{seasonId}
+            </if>
+            <if test="publishStatus != null and publishStatus != ''">
+                AND publish_status = #{publishStatus}
+            </if>
+        </where>
+        ORDER BY season_id ASC, COALESCE(sort_order, episode_no) ASC, episode_no ASC, episode_id ASC
+        LIMIT #{pageNum}, #{pageSize}
+    </select>
+
+    <update id="updateEpisodeReviewStatus">
+        UPDATE series_episode
+        SET publish_status = #{publishStatus},
+            latest_review_status = #{latestReviewStatus},
+            update_time = now()
+        WHERE episode_id = #{episodeId}
+    </update>
+
+    <delete id="deleteByContentId">
+        DELETE FROM series_episode
+        WHERE content_id = #{contentId}
+    </delete>
+
+    <select id="selectEpisodeIdByContentId" resultType="java.lang.Long">
+        SELECT episode_id
+        FROM series_episode
+        WHERE content_id = #{contentId}
+    </select>
+
+    <update id="updateSortOrder">
+        UPDATE series_episode
+        SET sort_order = #{sortOrder},
+            update_time = now()
+        WHERE episode_id = #{episodeId}
+    </update>
+
+    <select id="selectEpisodeIdsByScope" resultType="java.lang.Long">
+        SELECT episode_id
+        FROM series_episode
+        <where>
+            <if test="contentId != null">
+                content_id = #{contentId}
+            </if>
+            <if test="seasonId != null">
+                AND season_id = #{seasonId}
+            </if>
+        </where>
+        ORDER BY season_id ASC, COALESCE(sort_order, episode_no) ASC, episode_id ASC
+    </select>
+</mapper>

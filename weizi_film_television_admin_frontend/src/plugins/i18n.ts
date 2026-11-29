@@ -106,11 +106,11 @@ export function transformI18n(message: any = "") {
  */
 export const $t = (key: string, replacements?: Record<string, any>): string => {
   // 如果提供了替换数据，则调用 i18n.global.t 进行动态参数替换
-  if (replacements !== undefined) return (i18n.global.t as any)(key, replacements);
+  if (replacements !== undefined)
+    return (i18n.global.t as any)(key, replacements);
   // 否则，保持原有行为，返回键名本身，仅用于 i18n Ally 智能提示
   return key;
 };
-
 
 export const i18n: I18n = createI18n({
   legacy: false,

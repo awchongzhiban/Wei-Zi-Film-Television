@@ -8,6 +8,7 @@ import com.weizi.common.mapper.RoleMapper;
 import com.weizi.common.response.WeiZiPageResult;
 import com.weizi.common.response.WeiZiResult;
 import com.weizi.common.service.RoleService;
+import com.weizi.common.utils.PageParamUtil;
 import com.weizi.common.utils.redis.RoleTreeService;
 import com.weizi.common.utils.security.WeiZiSecurityUtil;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,14 +30,15 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleDTO> implements
 
     @Override
     public WeiZiPageResult<RoleVO> selectList(RoleParamDTO roleParamDto) {
-        // 计算分页查询的偏移量
-        Long pageNum = (roleParamDto.getPageNum() - 1) * roleParamDto.getPageSize();
+        // 计算分页查询的偏移量（归一 pageNum/pageSize，避免 pageNum=0 算出负数 LIMIT 导致 500）
+        Long pageNum = PageParamUtil.offset(roleParamDto.getPageNum(), roleParamDto.getPageSize());
+        Long pageSize = PageParamUtil.normalizePageSize(roleParamDto.getPageSize());
         // 查询总记录数
         int total = baseMapper.countTotal(WeiZiSecurityUtil.getRoleIdList(), roleParamDto.getRoleLabel(), roleParamDto.getRoleName(), SUPER_ADMIN_ROLE_ID);
         // 根据total决定是否执行分页查询
         List<RoleVO> records;
         if (total > 0) {
-            records = baseMapper.selectRolePage(WeiZiSecurityUtil.getRoleIdList(), roleParamDto.getRoleLabel(), roleParamDto.getRoleName(), pageNum, roleParamDto.getPageSize(), SUPER_ADMIN_ROLE_ID);
+            records = baseMapper.selectRolePage(WeiZiSecurityUtil.getRoleIdList(), roleParamDto.getRoleLabel(), roleParamDto.getRoleName(), pageNum, pageSize, SUPER_ADMIN_ROLE_ID);
         } else {
             records = Collections.emptyList();
         }

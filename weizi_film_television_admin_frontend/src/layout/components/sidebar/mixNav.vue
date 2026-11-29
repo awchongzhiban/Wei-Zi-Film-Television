@@ -3,6 +3,7 @@ import extraIcon from "./extraIcon.vue";
 import Search from "../search/index.vue";
 import Notice from "../notice/index.vue";
 import FullScreen from "./fullScreen.vue";
+import SelfProfileDrawer from "../profile/selfProfileDrawer.vue";
 import { isAllEmpty } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
 import { transformI18n } from "@/plugins/i18n";
@@ -13,11 +14,13 @@ import { useTranslationLang } from "../../hooks/useTranslationLang";
 import { usePermissionStoreHook } from "@/store/modules/permission";
 import globalization from "@/assets/svg/globalization.svg?component";
 import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
+import UserSettingsLine from "@iconify-icons/ri/user-settings-line";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 
 const menuRef = ref();
 const defaultActive = ref(null);
+const selfProfileDrawerRef = ref();
 
 const { t, route, locale, translationCh, translationEn } =
   useTranslationLang(menuRef);
@@ -57,6 +60,8 @@ watch(
     getDefaultActive(route.path);
   }
 );
+
+const openSelfProfile = () => selfProfileDrawerRef.value?.openDrawer();
 </script>
 
 <template>
@@ -136,11 +141,18 @@ watch(
       <!-- 退出登录 -->
       <el-dropdown trigger="click">
         <span class="el-dropdown-link navbar-bg-hover select-none">
-          <img :src="userAvatar" :style="avatarsStyle" />
+          <img :src="userAvatar" :style="avatarsStyle" alt="avatar" />
           <p v-if="username" class="dark:text-white">{{ username }}</p>
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
+            <el-dropdown-item @click="openSelfProfile">
+              <IconifyIconOffline
+                :icon="UserSettingsLine"
+                style="margin: 5px"
+              />
+              编辑自身
+            </el-dropdown-item>
             <el-dropdown-item @click="logout">
               <IconifyIconOffline
                 :icon="LogoutCircleRLine"
@@ -159,6 +171,7 @@ watch(
         <IconifyIconOffline :icon="Setting" />
       </span>
     </div>
+    <SelfProfileDrawer ref="selfProfileDrawerRef" />
   </div>
 </template>
 

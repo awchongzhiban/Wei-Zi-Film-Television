@@ -15,4 +15,6 @@ public class FileInfoParam {
     private String movieMd5;
     @NotNull(message = "影片切片总数不能为空")
     private int movieShardTotal;
+    private String audioTrackKeyword;
+    private Long subtitleLanguageId;
 }

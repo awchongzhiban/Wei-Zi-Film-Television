@@ -90,6 +90,15 @@ login:
   passwordDifferentReg: The two passwords do not match!
   passwordUpdateReg: Password has been updated
 module:
+  mediaOps:
+    play: Play
+    editUpload: Edit/Upload
+    submitReview: Submit Review
+    doubanFetch: Douban Fetch
+    comparePreview: Compare Preview
+    compareApply: Apply Fill
+    episodeManage: Episode Manage
+    delete: Delete
   menuManagement:
     menuName: Menu Name
     menuType: Menu Type
@@ -106,11 +115,32 @@ module:
     dialogEditTitle: Edit Menu
     menuNamePlaceholder: Please enter menu name
     permsPlaceholder: Please enter perms
+    previousMenuPlaceholder: Please select the previous menu
+    pathPlaceholder: Please enter path
+    componentPathPlaceholder: Please enter component path
     saveSuccessMessage: You have {addOrEdit} the data of menu named {menuName}
-    deleteConfirm: Are you sure to delete the data of menu named {menuName}{additionalInfo}
-    deleteConfirmAdditionalInfo: . Note that the lower level menu will also be deleted, please operate with caution
+    deleteConfirm: Are you sure to delete the data of menu named {menuName} ? {additionalInfo}
+    deleteConfirmAdditionalInfo: Note that the lower level menu will also be deleted, please operate with caution
+    deleteSuccessMessage: You have deleted the data of menu named {menuName}
     enableTips: Display in menu or enable
     disableTips: hide in menu or disable
+  roleManagement:
+    roleName: Role Name
+    roleLabel: Role Label
+    status: Status
+    sort: Sort
+    remark: Remark
+    menu: Menu
+    createTime: Create Time
+    previousRole: Previous Role
+    dialogAddTitle: Add Role
+    dialogEditTitle: Edit Role
+    roleNamePlaceholder: Please enter role name
+    roleLabelPlaceholder: Please enter role label
+    remarkPlaceholder: Please enter remark
+    saveSuccessMessage: You have {addOrEdit} the data of role named {roleName}
+    deleteConfirm: Are you sure to delete the data of role named {roleName} ?
+    deleteSuccessMessage: You have deleted the data of role named {roleName}
 type:
   menu:
     directory: Directory

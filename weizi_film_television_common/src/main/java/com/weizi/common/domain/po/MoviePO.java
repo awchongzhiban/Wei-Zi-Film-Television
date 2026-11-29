@@ -18,6 +18,9 @@ public class MoviePO implements Serializable {
     private String fileSize;       // 文件大小
     private Boolean isMerge;       // 是否已合并
     private Boolean isPlayer;      // 是否可播放
+    private Boolean isVip;         // 是否VIP专享：1-VIP专享，0-免费（为后续会员体系预留）
+    private java.math.BigDecimal ratingScore; // 用户评分平均分(0~10)，无评分时为0
+    private Integer ratingCount;   // 评分人数，无评分时为0
     private Boolean status;     // 状态        \
     private String mainPoster;      // 主海报
     private String poster;      // 海报

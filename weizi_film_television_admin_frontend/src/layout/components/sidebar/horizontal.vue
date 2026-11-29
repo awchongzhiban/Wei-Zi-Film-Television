@@ -3,6 +3,7 @@ import Search from "../search/index.vue";
 import Notice from "../notice/index.vue";
 import FullScreen from "./fullScreen.vue";
 import SidebarItem from "./sidebarItem.vue";
+import SelfProfileDrawer from "../profile/selfProfileDrawer.vue";
 import { isAllEmpty } from "@pureadmin/utils";
 import { ref, nextTick, computed } from "vue";
 import { useNav } from "@/layout/hooks/useNav";
@@ -10,10 +11,13 @@ import { useTranslationLang } from "../../hooks/useTranslationLang";
 import { usePermissionStoreHook } from "@/store/modules/permission";
 import globalization from "@/assets/svg/globalization.svg?component";
 import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
+import UserSettingsLine from "@iconify-icons/ri/user-settings-line";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 
 const menuRef = ref();
+const selfProfileDrawerRef = ref();
+const openSelfProfile = () => selfProfileDrawerRef.value?.openDrawer();
 
 const { t, route, locale, translationCh, translationEn } =
   useTranslationLang(menuRef);
@@ -103,11 +107,18 @@ nextTick(() => {
       <!-- 退出登录 -->
       <el-dropdown trigger="click">
         <span class="el-dropdown-link navbar-bg-hover">
-          <img :src="userAvatar" :style="avatarsStyle" />
+          <img :src="userAvatar" :style="avatarsStyle" alt="avatar" />
           <p v-if="username" class="dark:text-white">{{ username }}</p>
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
+            <el-dropdown-item @click="openSelfProfile">
+              <IconifyIconOffline
+                :icon="UserSettingsLine"
+                style="margin: 5px"
+              />
+              编辑自身
+            </el-dropdown-item>
             <el-dropdown-item @click="logout">
               <IconifyIconOffline
                 :icon="LogoutCircleRLine"
@@ -126,6 +137,7 @@ nextTick(() => {
         <IconifyIconOffline :icon="Setting" />
       </span>
     </div>
+    <SelfProfileDrawer ref="selfProfileDrawerRef" />
   </div>
 </template>
 

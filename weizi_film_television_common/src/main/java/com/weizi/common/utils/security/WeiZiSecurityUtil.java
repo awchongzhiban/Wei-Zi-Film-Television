@@ -6,7 +6,6 @@ import com.weizi.common.domain.po.RolePO;
 import com.weizi.common.domain.vo.LoginAdminVO;
 import com.weizi.common.exception.ServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -77,10 +76,20 @@ public class WeiZiSecurityUtil {
     }
 
     public static boolean isSuperAdmin() {
-        if (WeiZiSecurityUtil.getRoleIdList() != null && !WeiZiSecurityUtil.getRoleIdList().isEmpty()) {
-            return WeiZiSecurityUtil.getRoleIdList().contains(SUPER_ADMIN_ROLE_ID);
+        try {
+            LoginAdminVO loginAdmin = WeiZiSecurityUtil.getLoginAdmin();
+            if (ObjectUtil.isNull(loginAdmin)
+                    || ObjectUtil.isNull(loginAdmin.getAdminPO())
+                    || ObjectUtil.isEmpty(loginAdmin.getAdminPO().getRoleList())) {
+                return false;
+            }
+            List<Long> roleIdList = loginAdmin.getAdminPO().getRoleList().stream()
+                    .map(RolePO::getRoleId)
+                    .collect(Collectors.toList());
+            return roleIdList.contains(SUPER_ADMIN_ROLE_ID);
+        } catch (Exception ignore) {
+            return false;
         }
-        return false;
     }
 
 }

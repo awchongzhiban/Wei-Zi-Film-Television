@@ -9,6 +9,7 @@ import io.minio.messages.DeleteObject;
 import io.minio.messages.Item;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,9 +38,12 @@ public class MinioUtils {
     private Integer MINIO_EXPIRY_TIME;
     
     private final MinioClient minioClient;
+    private final MinioClient publicMinioClient;
 
-    public MinioUtils(MinioClient minioClient) {
+    public MinioUtils(@Qualifier("minioClient") MinioClient minioClient,
+                      @Qualifier("publicMinioClient") MinioClient publicMinioClient) {
         this.minioClient = minioClient;
+        this.publicMinioClient = publicMinioClient;
     }
 
     /**
@@ -52,6 +56,7 @@ public class MinioUtils {
      */
     public Boolean uploadFile(String bucketName, String objectName, Integer sliceIndex, MultipartFile file) {
         try {
+            createBucket(bucketName);
             if (sliceIndex != null) {
                 objectName = objectName.concat("/").concat(Integer.toString(sliceIndex));
             }
@@ -79,13 +84,11 @@ public class MinioUtils {
      * @param file       文件
      */
     public Boolean uploadFileDir(String bucketName, String objectName, File file) {
+        createBucket(bucketName);
         try (FileInputStream fis = new FileInputStream(file)) {
-            String contentType = Files.probeContentType(file.toPath());
-            // 防止为空
-            if (contentType == null) {
-                log.warn("无法探测到文件的MIME类型，使用默认的'application/octet-stream'");
-                contentType = "application/octet-stream";
-            }
+            // 优先按扩展名推断 Content-Type：避免 Windows 上对 .m4s/.m3u8 等 HLS 切片
+            // Files.probeContentType 返回 null 而刷屏 WARN，同时给出更利于播放的正确类型
+            String contentType = resolveContentType(file);
             // 写入文件
             minioClient.putObject(PutObjectArgs.builder()
                     .bucket(bucketName)
@@ -100,6 +103,48 @@ public class MinioUtils {
             log.error("文件上传到Minio异常|参数：bucketName:{},objectName:{}|异常:{}", bucketName, objectName, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * 根据扩展名解析 Content-Type；未知扩展名才回退到 Files.probeContentType。
+     * 主要避免 Windows 下对 HLS 切片（.m4s/.m3u8/.ts）探测返回 null 而刷屏 WARN，
+     * 同时给出更利于播放器的正确类型。
+     */
+    private String resolveContentType(File file) {
+        String name = file.getName().toLowerCase();
+        if (name.endsWith(".m3u8")) {
+            return "application/vnd.apple.mpegurl";
+        }
+        if (name.endsWith(".m4s") || name.endsWith(".mp4") || name.endsWith(".m4a")) {
+            return "video/mp4";
+        }
+        if (name.endsWith(".ts")) {
+            return "video/mp2t";
+        }
+        if (name.endsWith(".mkv")) {
+            return "video/x-matroska";
+        }
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        if (name.endsWith(".png")) {
+            return "image/png";
+        }
+        if (name.endsWith(".webp")) {
+            return "image/webp";
+        }
+        if (name.endsWith(".gif")) {
+            return "image/gif";
+        }
+        try {
+            String probed = Files.probeContentType(file.toPath());
+            if (probed != null && !probed.isBlank()) {
+                return probed;
+            }
+        } catch (Exception ignored) {
+            // 探测失败忽略，走默认
+        }
+        return "application/octet-stream";
     }
 
     /**
@@ -206,7 +251,7 @@ public class MinioUtils {
         try {
             Iterable<Result<Item>> results = minioClient.listObjects(
                     ListObjectsArgs.builder().bucket(bucketName)
-                            .prefix(prefixObjectName.concat("/")).build());
+                            .prefix(prefixObjectName.concat("/")).recursive(true).build());
             Set<String> objectNames = Sets.newHashSet();
             for (Result<Item> item : results) {
                 objectNames.add(item.get().objectName());
@@ -233,6 +278,58 @@ public class MinioUtils {
                     .build());
         } catch (MinioException e) {
             // 处理异常情况
+            throw new RuntimeException("无法生成预签名的URL。", e);
+        } catch (IOException | NoSuchAlgorithmException | InvalidKeyException e) {
+            log.error("Minio生成预签名URL异常!|参数：bucketName:{},objectName:{}|异常:{}", bucketName, objectName, e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+    public String generatePresignedGetObjectUrl(String bucketName, String objectName, int expirySeconds) {
+        int finalExpiry = Math.max(1, expirySeconds);
+        try {
+            return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .method(Method.GET)
+                    .expiry(finalExpiry, TimeUnit.SECONDS)
+                    .build());
+        } catch (MinioException e) {
+            throw new RuntimeException("无法生成预签名的URL。", e);
+        } catch (IOException | NoSuchAlgorithmException | InvalidKeyException e) {
+            log.error("Minio生成预签名URL异常!|参数：bucketName:{},objectName:{},expiry:{}|异常:{}", bucketName, objectName, finalExpiry, e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+    public boolean objectExists(String bucketName, String objectName) {
+        try {
+            minioClient.statObject(
+                    StatObjectArgs.builder()
+                            .bucket(bucketName)
+                            .object(objectName)
+                            .build()
+            );
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * 生成以 public-url 为 host 的预签名 GET URL（供前端展示）。
+     * 使用 publicMinioClient（端点为 public-url），使签名中的 host 与前端实际请求的 host 一致，
+     * 避免直连时 SignatureDoesNotMatch。生成为本地签名运算，不依赖服务端能访问 public-url。
+     */
+    public String generatePresignedGetObjectUrlPublic(String bucketName, String objectName) {
+        try {
+            return publicMinioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .method(Method.GET)
+                    .expiry(MINIO_EXPIRY_TIME, TimeUnit.SECONDS)
+                    .build());
+        } catch (MinioException e) {
             throw new RuntimeException("无法生成预签名的URL。", e);
         } catch (IOException | NoSuchAlgorithmException | InvalidKeyException e) {
             log.error("Minio生成预签名URL异常!|参数：bucketName:{},objectName:{}|异常:{}", bucketName, objectName, e.getMessage());

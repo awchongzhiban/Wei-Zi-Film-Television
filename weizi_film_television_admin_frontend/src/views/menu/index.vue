@@ -38,7 +38,10 @@ const {
       :model="form"
       class="search-form bg-bg_color w-[99/100] pl-8 pt-[12px]"
     >
-      <el-form-item :label="$t('module.menuManagement.menuName')" prop="menuName">
+      <el-form-item
+        :label="`${$t('module.menuManagement.menuName')}: `"
+        prop="menuName"
+      >
         <el-input
           v-model="form.menuName"
           :placeholder="$t('module.menuManagement.menuNamePlaceholder')"
@@ -46,7 +49,10 @@ const {
           class="!w-[180px]"
         />
       </el-form-item>
-      <el-form-item :label="$t('module.menuManagement.perms')" prop="perms">
+      <el-form-item
+        :label="`${$t('module.menuManagement.perms')}: `"
+        prop="perms"
+      >
         <el-input
           v-model="form.perms"
           :placeholder="$t('module.menuManagement.permsPlaceholder')"
@@ -61,10 +67,10 @@ const {
           :loading="loading"
           @click="onSearch"
         >
-          {{ $t('buttons.hssearch') }}
+          {{ $t("buttons.hssearch") }}
         </el-button>
         <el-button :icon="useRenderIcon(Refresh)" @click="resetForm(formRef)">
-          {{ $t('buttons.hsreset') }}
+          {{ $t("buttons.hsreset") }}
         </el-button>
       </el-form-item>
     </el-form>
@@ -82,7 +88,7 @@ const {
           :icon="useRenderIcon(AddFill)"
           @click="openDialog(OperationType.ADD)"
         >
-          {{ $t('buttons.hsadd') }}
+          {{ $t("buttons.hsadd") }}
         </el-button>
       </template>
       <template v-slot="{ size, dynamicColumns }">
@@ -113,7 +119,7 @@ const {
               :icon="useRenderIcon(EditPen)"
               @click="openDialog(OperationType.EDIT, row)"
             >
-              {{ $t('buttons.hsedit') }}
+              {{ $t("buttons.hsedit") }}
             </el-button>
             <el-button
               v-show="row.menuType !== 'BUTTON'"
@@ -122,14 +128,21 @@ const {
               type="primary"
               :size="size"
               :icon="useRenderIcon(AddFill)"
-              @click="openDialog(OperationType.ADD, { parentId: row.menuId } as any)"
+              @click="
+                openDialog(OperationType.ADD, { parentId: row.menuId } as any)
+              "
             >
-              {{ $t('buttons.hsadd') }}
+              {{ $t("buttons.hsadd") }}
             </el-button>
             <el-popconfirm
               :title="`${$t('module.menuManagement.deleteConfirm', {
-               menuName: transformI18n(row.menuName),
-               additionalInfo: row?.children?.length > 0 ? transformI18n('module.menuManagement.deleteConfirmAdditionalInfo') : ''
+                menuName: transformI18n(row.menuName),
+                additionalInfo:
+                  row?.children?.length > 0
+                    ? transformI18n(
+                        'module.menuManagement.deleteConfirmAdditionalInfo'
+                      )
+                    : ''
               })}`"
               width="220"
               @confirm="handleDelete(row)"
@@ -142,7 +155,7 @@ const {
                   :size="size"
                   :icon="useRenderIcon(Delete)"
                 >
-                  {{ $t('buttons.hsdelete') }}
+                  {{ $t("buttons.hsdelete") }}
                 </el-button>
               </template>
             </el-popconfirm>

@@ -37,6 +37,11 @@ public class AdminDetailsService implements UserDetailsService {
         // 根据账号查询用户，同时将角色查出来，联查最好别超过三张表
         AdminPO adminPO = adminMapper.selectAdminByUserName(account);
         log.info("adminPO===>{}", adminPO);
+        // 账号不存在时直接抛出 UsernameNotFoundException，由 Spring Security 转换为 BadCredentials，
+        // 最终返回「账号或密码错误」；否则后续 adminPO.getAdminId() 会 NPE
+        if (ObjectUtil.isNull(adminPO)) {
+            throw new UsernameNotFoundException("账号或密码错误");
+        }
         // 权限查询是根据角色查询的，首先获取所有角色id
         if (ObjectUtil.isNotNull(adminPO)) {
             List<RolePO> roleList = adminPO.getRoleList();

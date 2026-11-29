@@ -10,11 +10,15 @@
       <el-icon><House /></el-icon>
       <span style="font-size: 16px;">首页</span>
     </el-menu-item>
+    <el-menu-item index="/serial">
+      <el-icon><VideoCamera /></el-icon>
+      <span style="font-size: 16px;">剧集</span>
+    </el-menu-item>
     <!-- 遍历子元素 -->
     <template v-for="channel in channelList" :key="channel.path">
       <el-menu-item index="/channel/{{channel.path}}">
         <!-- 添加icon -->
-        <el-icon v-if="channel.icon"><component :is="$icon[channel.icon]" /></el-icon>
+        <el-icon v-if="channel.icon"><component :is="iconMap[channel.icon]" /></el-icon>
         <span style="font-size: 16px;margin-left: 5px">{{ channel.channelName }}</span>
       </el-menu-item>
     </template>
@@ -26,16 +30,18 @@ import { getChannelList } from "@/api/channel/index.ts";
 import { onMounted, ref } from "vue";
 import { WeiZiResult } from "@/utils/result/WeiZiResult.ts";
 import { useRoute } from 'vue-router';
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 
+const iconMap = ElementPlusIconsVue as Record<string, any>;
 const route = useRoute();
 // 获取默认选中的菜单项
 const defaultActive = route.path;
-let channelList = ref([]);
+let channelList = ref<any[]>([]);
 
 onMounted(() => {
   getChannelList().then((res: WeiZiResult) => {
     if (res.data.code === 200) {
-      channelList.value = res.data.data;
+      channelList.value = res.data.data || [];
     } else {
       ElMessage.error("获取频道列表失败请刷新页面")
     }

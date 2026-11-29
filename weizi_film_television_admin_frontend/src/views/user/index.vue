@@ -1,13 +1,7 @@
 <template>
-    <div>
-        用户页面
-    </div>
+  <div>用户页面</div>
 </template>
 
-<script setup>
+<script setup></script>
 
-</script>
-
-<style lang="scss" scoped>
-
-</style>
+<style lang="scss" scoped></style>

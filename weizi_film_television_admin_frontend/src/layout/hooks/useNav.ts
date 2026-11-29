@@ -45,7 +45,7 @@ export function useNav() {
   // 使用计算属性决定显示哪个图片
   const userAvatar = computed(() => {
     // 如果用户信息中有图片路径，使用该路径
-    if (useAdminStoreHook()?.avatar && useAdminStoreHook()?.avatar !== '') {
+    if (useAdminStoreHook()?.avatar && useAdminStoreHook()?.avatar !== "") {
       return useAdminStoreHook()?.avatar;
     }
     // 否则，使用默认图片

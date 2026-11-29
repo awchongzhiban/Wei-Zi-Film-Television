@@ -29,6 +29,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // 这里填写后端地址
           target: "http://127.0.0.1:9090",
           changeOrigin: true,
+          ws: true,
           rewrite: path => path.replace(/^\/api/, "")
         }
       },

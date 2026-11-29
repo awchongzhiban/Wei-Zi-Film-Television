@@ -21,6 +21,7 @@ public class MovieDTO implements Serializable {
     private String fileSize;       // 文件大小
     private Boolean isMerge;       // 是否已合并
     private Boolean isPlayer;      // 是否可播放
+    private Boolean isVip;         // 是否VIP专享（为后续会员体系预留）
     private Boolean status;     // 状态
     private Long channelId;     // 频道ID
     private String mainPoster;      // 主海报

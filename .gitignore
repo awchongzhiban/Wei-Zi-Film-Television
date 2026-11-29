@@ -1,1 +1,44 @@
-/weizi_film_television_admin_frontend/
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+logs/
+*.log
+_http.log
+
+# Java build outputs
+**/target/
+
+# Node / front-end build outputs
+**/node_modules/
+**/dist/
+**/coverage/
+**/.vite/
+**/.turbo/
+
+# Flutter / Android build outputs
+weizi_app/build/
+weizi_app/.dart_tool/
+weizi_app/android/build/
+weizi_app/android/app/build/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Cache / dump
+*.cache
+*.rdb
+dump.rdb
+
+# Temporary media files
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+# OS
+.DS_Store
+Thumbs.db

@@ -11,6 +11,10 @@ const props = defineProps({
   }
 });
 
+const emit = defineEmits<{
+  (e: "item-click", item: ListItem): void;
+}>();
+
 const titleRef = ref(null);
 const titleTooltip = ref(false);
 const descriptionRef = ref(null);
@@ -50,6 +54,7 @@ function hoverDescription(event, description) {
 <template>
   <div
     class="notice-container border-b-[1px] border-solid border-[#f0f0f0] dark:border-[#303030]"
+    @click="emit('item-click', props.noticeItem)"
   >
     <el-avatar
       v-if="props.noticeItem.avatar"
