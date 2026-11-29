@@ -556,6 +556,7 @@ async function uploadOne(item) {
       fileSize: file.size,
       movieMd5: md5,
       movieShardTotal: shardTotal,
+      mediaType: "MOVIE",
       audioTrackKeyword:
         item.mediaType === "video" ? item.audioTrackKeyword || "" : undefined,
       subtitleLanguageId:

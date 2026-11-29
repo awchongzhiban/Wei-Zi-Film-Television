@@ -12,7 +12,6 @@ import com.weizi.common.service.TranscodeProgressService;
 import com.weizi.common.utils.MinioUtils;
 import com.weizi.common.utils.redis.RedisCacheUtil;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import io.minio.ComposeSource;
 import io.minio.messages.DeleteObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
@@ -140,6 +139,12 @@ public class FileOperationUtils {
     // 存储转码视频的文件夹
     @Value("${video.movie-folder}")
     private String videoMovieFolder;
+    // 上传分片的本地临时目录
+    @Value("${video.temp-folder}")
+    private String videoTempFolder;
+    // 本地媒体根目录，最终原片落盘位置
+    @Value("${video.media-root:D:/}")
+    private String videoMediaRoot;
     // 存储转码视频的文件夹
     @Value("${ffmpeg.ffmpeg-exe}")
     private String ffmpegExePath;
@@ -278,38 +283,89 @@ public class FileOperationUtils {
         }, 30, TimeUnit.SECONDS);
     }
 
-    // 保存切片到临时文件夹
+    // 保存切片到本地临时目录
     public boolean saveChunkToTempDir(String movieMd5, int shardIndex, MultipartFile file) {
-        return minioUtils.uploadFile(minioConfig.getBucketNameSlice(), movieMd5, shardIndex, file);
+        try {
+            Path chunkDir = Paths.get(videoTempFolder, movieMd5);
+            Files.createDirectories(chunkDir);
+            Path target = chunkDir.resolve(String.valueOf(shardIndex));
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("保存上传分片到本地临时目录失败|movieMd5:{}|shardIndex:{}|原因:{}",
+                    movieMd5, shardIndex, e.getMessage(), e);
+            return false;
+        }
     }
 
-    // 合并切片文件
+    /**
+     * 断点续传：根据本地临时目录中已经存在的分片序号，计算下一个应该上传的分片序号。
+     */
+    public int getNextShardIndex(String movieMd5) {
+        try {
+            Path chunkDir = Paths.get(videoTempFolder, movieMd5);
+            if (!Files.exists(chunkDir)) {
+                return 0;
+            }
+            try (Stream<Path> files = Files.list(chunkDir)) {
+                return files.map(path -> path.getFileName().toString())
+                        .filter(name -> name.matches("\\d+"))
+                        .mapToInt(Integer::parseInt)
+                        .max()
+                        .orElse(-1) + 1;
+            }
+        } catch (Exception e) {
+            log.warn("扫描本地上传分片目录失败，按第 0 片重新上传|movieMd5:{}|原因:{}",
+                    movieMd5, e.getMessage());
+            return 0;
+        }
+    }
+
+    // 合并本地分片为最终原片
     public boolean composeFile(String movieMd5, String fileName, int totalIndex) {
-        // 完成上传从缓存目录合并迁移到正式目录
-        List<ComposeSource> sourceObjectList = Stream.iterate(0, i -> ++i)
-                .limit(totalIndex)
-                .map(i -> ComposeSource.builder()
-                        .bucket(minioConfig.getBucketNameSlice())
-                        .object(movieMd5.concat("/").concat(Integer.toString(i)))
-                        .build())
-                .collect(Collectors.toList());
-        log.debug("文件合并|composeFile|参数objectName:{},fullObjectName:{},totalPieces:{}", movieMd5,fileName, totalIndex);
-        // 合并操作
-        return minioUtils.composeFile(minioConfig.getBucketName(), fileName, sourceObjectList);
+        try {
+            Path chunkDir = Paths.get(videoTempFolder, movieMd5);
+            Path target = Paths.get(videoMediaRoot, fileName);
+            Files.createDirectories(target.getParent());
+            try (OutputStream out = Files.newOutputStream(target,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.WRITE)) {
+                for (int i = 0; i < totalIndex; i++) {
+                    Path chunk = chunkDir.resolve(String.valueOf(i));
+                    Files.copy(chunk, out);
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("合并本地分片失败|movieMd5:{}|fileName:{}|totalIndex:{}|原因:{}",
+                    movieMd5, fileName, totalIndex, e.getMessage(), e);
+            return false;
+        }
     }
 
     public void removeSliceFiles(String movieMd5, int totalIndex) {
-        // 删除所有的临时分片文件
-        List<DeleteObject> delObjects = Stream.iterate(0, i -> ++i)
-                .limit(totalIndex)
-                .map(i -> new DeleteObject(movieMd5.concat("/").concat(Integer.toString(i))))
-                .collect(Collectors.toList());
-        minioUtils.removeSliceFiles(minioConfig.getBucketNameSlice(), delObjects);
+        try {
+            Path chunkDir = Paths.get(videoTempFolder, movieMd5);
+            if (Files.exists(chunkDir)) {
+                FileUtils.deleteDirectory(chunkDir.toFile());
+            }
+        } catch (Exception e) {
+            log.warn("清理本地上传分片失败|movieMd5:{}|原因:{}", movieMd5, e.getMessage());
+        }
     }
 
     public boolean removeFile(String movieFileName) {
-        // 删除文件
-        return Boolean.TRUE.equals(minioUtils.removeFile(minioConfig.getBucketName(), movieFileName));
+        try {
+            Path target = Paths.get(videoMediaRoot, movieFileName);
+            return Files.deleteIfExists(target);
+        } catch (Exception e) {
+            log.error("删除本地原片失败|movieFileName:{}|原因:{}",
+                    movieFileName, e.getMessage(), e);
+            return false;
+        }
     }
 
     // 保存转换后的视频切片到文件夹

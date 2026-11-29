@@ -99,6 +99,7 @@ video:
   temp-folder: "F:/movie/admin/video/temp/"
   slice-movie-folder: "F:/movie/admin/video/sliceMovie/"
   movie-folder: "F:/movie/admin/video/movie/"
+  media-root: "D:/" # 本地媒体根目录，上传完成后的原片落盘位置
 ffmpeg:
   ffmpeg-exe: "E:/javaTool/ffmpeg-8.0.1-full_build/bin/ffmpeg.exe"
   ffprobe-exe: "E:/javaTool/ffmpeg-8.0.1-full_build/bin/ffprobe.exe"

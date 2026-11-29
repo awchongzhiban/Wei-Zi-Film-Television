@@ -22,7 +22,6 @@ import com.weizi.common.mapper.ChannelMapper;
 import com.weizi.common.mapper.ContentMapper;
 import com.weizi.common.mapper.ContentMediaMapper;
 import com.weizi.common.mapper.GenreMapper;
-import com.weizi.common.mapper.MovieChunkMapper;
 import com.weizi.common.mapper.MovieMapper;
 import com.weizi.common.response.WeiZiPageResult;
 import com.weizi.common.service.MovieService;
@@ -52,7 +51,6 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
     private final ImageUtils imageUtils;
     private final RedisCacheUtil redisCacheUtil;
     private final FileOperationUtils fileOperationUtils;
-    private final MovieChunkMapper movieChunkMapper;
     private final GenreMapper genreMapper;
     private final ChannelMapper channelMapper;
     private final ContentMediaMapper contentMediaMapper;
@@ -63,12 +61,11 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
     private static final String META_KEY_PREFIX = "movie:meta:";
     private static final long META_TTL_MINUTES = 10;
 
-    public MovieServiceImpl(MinioConfig minioConfig, ImageUtils imageUtils, RedisCacheUtil redisCacheUtil, FileOperationUtils fileOperationUtils, MovieChunkMapper movieChunkMapper, GenreMapper genreMapper, ChannelMapper channelMapper, ContentMediaMapper contentMediaMapper, ContentMapper contentMapper, @Lazy TranscodeTaskManager transcodeTaskManager, RedisTemplate<String, String> redisTemplate) {
+    public MovieServiceImpl(MinioConfig minioConfig, ImageUtils imageUtils, RedisCacheUtil redisCacheUtil, FileOperationUtils fileOperationUtils, GenreMapper genreMapper, ChannelMapper channelMapper, ContentMediaMapper contentMediaMapper, ContentMapper contentMapper, @Lazy TranscodeTaskManager transcodeTaskManager, RedisTemplate<String, String> redisTemplate) {
         this.minioConfig = minioConfig;
         this.imageUtils = imageUtils;
         this.redisCacheUtil = redisCacheUtil;
         this.fileOperationUtils = fileOperationUtils;
-        this.movieChunkMapper = movieChunkMapper;
         this.genreMapper = genreMapper;
         this.channelMapper = channelMapper;
         this.contentMediaMapper = contentMediaMapper;
@@ -233,6 +230,16 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
         moviePO.setMovieMd5(fileInfoParam.getMovieMd5());
         moviePO.setMovieShardTotal(fileInfoParam.getMovieShardTotal());
         moviePO.setIsMerge(false);
+        moviePO.setMediaType(StrUtil.blankToDefault(fileInfoParam.getMediaType(), "MOVIE"));
+        moviePO.setRelativePath(StrUtil.blankToDefault(
+                fileInfoParam.getRelativePath(),
+                fileInfoParam.getMovieMd5() + "." + fileInfoParam.getFileType()
+        ));
+        moviePO.setSeasonNo(fileInfoParam.getSeasonNo());
+        moviePO.setEpisodeNo(fileInfoParam.getEpisodeNo());
+        moviePO.setJellyfinItemId(fileInfoParam.getJellyfinItemId());
+        moviePO.setRatingScore(java.math.BigDecimal.ZERO);
+        moviePO.setRatingCount(0);
         moviePO.setAdminId(WeiZiSecurityUtil.getAdminId());
         try {
             if (baseMapper.insert(moviePO) > 0) {
@@ -250,7 +257,6 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
     public boolean removeMovieCache(Long movieId) {
         if (baseMapper.updateMergeChunksByMovieId(movieId) > 0) {
             try {
-                movieChunkMapper.deleteByMovieId(movieId);
                 redisCacheUtil.delCacheMapValue("movieNoMerge", movieId.toString());
                 return true;
             } catch (Exception e) {
@@ -272,7 +278,6 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
             transcodeTaskManager.stopAndRemoveTask(movieMd5);
              // 根据id执行删除
              baseMapper.deleteById(movieId);
-             movieChunkMapper.deleteByMovieId(movieId);
              evictMovieMeta(movieMd5);
              // 移除即删除：清理播放相关 Redis 缓存
              try {
@@ -352,7 +357,6 @@ public class MovieServiceImpl extends ServiceImpl<MovieMapper, MoviePO> implemen
         transcodeTaskManager.stopAndRemoveTask(movieMd5);
         Long movieId = movieDTO.getMovieId();
         baseMapper.deleteById(movieId);
-        movieChunkMapper.deleteByMovieId(movieId);
         evictMovieMeta(movieMd5);
         // 移除即删除：清理播放相关 Redis 缓存，避免 movie 已删但 playback:* 缓存仍返回旧播放列表
         try {

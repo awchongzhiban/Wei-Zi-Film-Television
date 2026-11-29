@@ -16,6 +16,11 @@ public class MovieParam implements Serializable {
     private Long channelId;     // 频道ID
     private String mainPoster;      // 主海报
     private String poster;      // 海报
+    private String mediaType;      // 媒体类型：MOVIE/TV
+    private String relativePath;   // 相对媒体根目录路径，如 movie/xxx.mkv
+    private Integer seasonNo;      // 季号，电影为空
+    private Integer episodeNo;    // 集号，电影为空
+    private String jellyfinItemId; // Jellyfin ItemId，可为空
     private List<Long> genreIdList;   // 影片类型ID列表
     private List<String> genreNameList; // 影片类型名称列表
 

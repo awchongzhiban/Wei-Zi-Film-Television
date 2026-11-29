@@ -16,6 +16,16 @@ export type VerifyFileInfoParam = {
   movieShardTotal: number;
   audioTrackKeyword?: string;
   subtitleLanguageId?: number;
+  /** 媒体库类型：MOVIE / TV */
+  mediaType?: "MOVIE" | "TV";
+  /** 相对媒体根目录路径；不传时后端默认 movieMd5.fileType */
+  relativePath?: string;
+  /** 季号，电影可为空 */
+  seasonNo?: number;
+  /** 集号，电影可为空 */
+  episodeNo?: number;
+  /** Jellyfin ItemId，可为空 */
+  jellyfinItemId?: string;
 };
 
 export type VerifyFileInfoResult = {

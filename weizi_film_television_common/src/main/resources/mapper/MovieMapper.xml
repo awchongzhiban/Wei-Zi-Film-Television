@@ -10,13 +10,19 @@
         <result property="isMerge" column="is_merge"/>
         <result property="isPlayer" column="is_player"/>
         <result property="isVip" column="is_vip"/>
+        <result property="mediaType" column="media_type"/>
+        <result property="relativePath" column="relative_path"/>
+        <result property="seasonNo" column="season_no"/>
+        <result property="episodeNo" column="episode_no"/>
+        <result property="jellyfinItemId" column="jellyfin_item_id"/>
+        <result property="ratingScore" column="rating_score"/>
+        <result property="ratingCount" column="rating_count"/>
         <result property="status" column="status"/>
         <result property="channelId" column="channel_id"/>
         <result property="mainPoster" column="main_poster"/>
         <result property="poster" column="poster"/>
         <result property="movieMd5" column="movie_md5"/>
         <result property="adminId" column="admin_id"/>
-        <result property="movieShardTotal" column="movie_shard_total"/>
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
     </resultMap>
@@ -28,6 +34,11 @@
         <result property="status" column="status"/>
         <result property="mainPoster" column="main_poster"/>
         <result property="poster" column="poster"/>
+        <result property="mediaType" column="media_type"/>
+        <result property="relativePath" column="relative_path"/>
+        <result property="seasonNo" column="season_no"/>
+        <result property="episodeNo" column="episode_no"/>
+        <result property="jellyfinItemId" column="jellyfin_item_id"/>
         <result property="ratingScore" column="rating_score"/>
         <result property="ratingCount" column="rating_count"/>
         <!-- 使用collection来处理多对多关系 -->
@@ -56,13 +67,19 @@
             is_merge,
             is_player,
             is_vip,
+            media_type,
+            relative_path,
+            season_no,
+            episode_no,
+            jellyfin_item_id,
+            rating_score,
+            rating_count,
             status,
             channel_id,
             main_poster,
             poster,
             movie_md5,
             admin_id,
-            movie_shard_total,
             create_time,
             update_time
         FROM
@@ -123,13 +140,19 @@
             m.is_merge,
             m.is_player,
             m.is_vip,
+            m.media_type,
+            m.relative_path,
+            m.season_no,
+            m.episode_no,
+            m.jellyfin_item_id,
+            m.rating_score,
+            m.rating_count,
             m.status,
             m.channel_id,
             m.main_poster,
             m.poster,
             m.movie_md5,
             m.admin_id,
-            m.movie_shard_total,
             m.create_time,
             m.update_time
         <include refid="Playable_And_Keyword_Filter"/>
@@ -205,12 +228,18 @@
             is_merge,
             is_player,
             is_vip,
+            media_type,
+            relative_path,
+            season_no,
+            episode_no,
+            jellyfin_item_id,
+            rating_score,
+            rating_count,
             status,
             channel_id,
             poster,
             movie_md5,
             admin_id,
-            movie_shard_total,
             create_time,
             update_time
         FROM
@@ -228,6 +257,11 @@
             m.channel_id,
             m.main_poster,
             m.poster,
+            m.media_type,
+            m.relative_path,
+            m.season_no,
+            m.episode_no,
+            m.jellyfin_item_id,
             m.rating_score,
             m.rating_count,
             (
@@ -351,12 +385,18 @@
             is_merge,
             is_player,
             is_vip,
+            media_type,
+            relative_path,
+            season_no,
+            episode_no,
+            jellyfin_item_id,
+            rating_score,
+            rating_count,
             status,
             main_poster,
             poster,
             movie_md5,
             admin_id,
-            movie_shard_total,
             create_time,
             update_time
         FROM movie
@@ -374,12 +414,18 @@
             is_merge,
             is_player,
             is_vip,
+            media_type,
+            relative_path,
+            season_no,
+            episode_no,
+            jellyfin_item_id,
+            rating_score,
+            rating_count,
             status,
             main_poster,
             poster,
             movie_md5,
             admin_id,
-            movie_shard_total,
             create_time,
             update_time
         FROM movie

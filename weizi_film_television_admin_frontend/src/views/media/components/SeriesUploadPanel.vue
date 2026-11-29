@@ -609,6 +609,7 @@ async function uploadOne(row: UploadRow) {
       fileSize: file.size,
       movieMd5: hash,
       movieShardTotal: shardTotal,
+      mediaType: "TV",
       audioTrackKeyword: verifyAudioTrackKeyword,
       subtitleLanguageId: verifySubtitleLanguageId
     });

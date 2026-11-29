@@ -2,7 +2,6 @@ package com.weizi.common.mapper;
 
 import com.weizi.common.domain.dto.MovieToGenreDTO;
 import com.weizi.common.domain.po.GenrePO;
-import com.weizi.common.domain.po.MovieChunkPO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
